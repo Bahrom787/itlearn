@@ -1,0 +1,996 @@
+problems:
+  # ------------------------------------------------------------------ easy
+  - slug: formula-bracket-check
+    title: Где сломалась формула
+    language: python
+    difficulty: easy
+    category: data-structures
+    interview: true
+    minutes: 15
+    tags: [стек, строки]
+    statement: |
+      Редактор электронных таблиц подсвечивает ошибку в формуле. Формула — строка, в которой
+      встречаются скобки трёх видов: `()`, `[]`, `{}`, а также любые другие символы (их
+      нужно пропускать). Скобки расставлены правильно, если каждая закрывающая скобка
+      закрывает последнюю ещё не закрытую открывающую **того же вида** и в конце не осталось
+      незакрытых скобок.
+
+      Напишите функцию `first_error(formula)`, которая возвращает:
+
+      * `-1`, если скобки расставлены правильно;
+      * индекс первой закрывающей скобки, которой не с чем сойтись (нет открытой скобки
+        или последняя открытая — другого вида);
+      * если такой закрывающей нет, но в конце остались незакрытые скобки, — индекс **самой
+        ранней** из незакрытых открывающих.
+
+      **Примеры**
+
+      ```
+      "(a+b)*[c]"  ->  -1
+      "(a]"        ->  2
+      "((x)"       ->  0
+      "{[()()]}"   ->  -1
+      "([)]"       ->  2
+      ```
+
+      **Ограничения:** длина строки до `10^5`.
+    starter: |
+      def first_error(formula):
+          pass
+    solution: |
+      def first_error(formula):
+          pairs = {")": "(", "]": "[", "}": "{"}
+          stack = []  # индексы открытых скобок
+          for i, ch in enumerate(formula):
+              if ch in "([{":
+                  stack.append(i)
+              elif ch in pairs:
+                  if not stack or formula[stack[-1]] != pairs[ch]:
+                      return i
+                  stack.pop()
+          return stack[0] if stack else -1
+    hints:
+      - "Какую из открытых скобок должна закрыть очередная закрывающая?"
+      - "Храните открытые скобки в стеке (лучше их индексы, а не символы — тогда легко вернуть позицию ошибки)."
+      - "Для закрывающей скобки проверьте вершину стека: пусто или другой вид — это ошибка в текущей позиции. После прохода непустой стек означает незакрытые скобки, и самая ранняя из них лежит на дне стека."
+    spec:
+      function: first_error
+      time_limit_ms: 1000
+    tests:
+      - {args: ["(a+b)*[c]"], expected: -1}
+      - {args: ["(a]"], expected: 2}
+      - {args: ["((x)"], expected: 0}
+      - {args: ["([)]"], expected: 2}
+      - {name: Пустая формула, args: [""], expected: -1, hidden: true}
+      - {name: Лишняя закрывающая, args: ["sum(x))"], expected: 6, hidden: true}
+      - {name: Вложенность, args: ["{[()()]}"], expected: -1, hidden: true}
+      - name: Глубокая вложенность
+        args_expr: "['(' * 50000 + ')' * 50000]"
+        expected: -1
+        hidden: true
+    variants:
+      javascript:
+        function: firstError
+        starter: |
+          function firstError(formula) {
+          }
+        solution: |
+          function firstError(formula) {
+            const pairs = { ")": "(", "]": "[", "}": "{" };
+            const stack = [];
+            for (let i = 0; i < formula.length; i++) {
+              const ch = formula[i];
+              if (ch === "(" || ch === "[" || ch === "{") {
+                stack.push(i);
+              } else if (ch in pairs) {
+                if (stack.length === 0 || formula[stack[stack.length - 1]] !== pairs[ch]) return i;
+                stack.pop();
+              }
+            }
+            return stack.length ? stack[0] : -1;
+          }
+
+  - slug: reverse-train
+    title: Разворот состава
+    language: python
+    difficulty: easy
+    category: data-structures
+    interview: true
+    minutes: 15
+    tags: [связный список, указатели]
+    statement: |
+      На тупиковой станции поезд нужно отправить обратно, поэтому порядок вагонов меняется на
+      противоположный. Состав хранится как **односвязный список**: каждый вагон — узел
+      `ListNode` с полями `val` (номер вагона) и `next` (следующий вагон или `None`).
+
+      Напишите функцию `reverse_train(head)`, которая разворачивает список **на месте**
+      (меняя ссылки `next`) и возвращает новую голову. Пустой состав — это `None`.
+
+      Класс `ListNode(val, next)` уже доступен, импортировать его не нужно. В тестах список
+      записан как массив: `[1, 2, 3]` означает `1 → 2 → 3`.
+
+      **Пример**
+
+      ```
+      1 → 2 → 3 → 4   ->   4 → 3 → 2 → 1
+      ```
+
+      **Ограничения:** до `10^5` вагонов — рекурсия такой глубины в Python упадёт,
+      решайте итеративно.
+    starter: |
+      def reverse_train(head):
+          pass
+    solution: |
+      def reverse_train(head):
+          prev = None
+          node = head
+          while node is not None:
+              nxt = node.next
+              node.next = prev
+              prev = node
+              node = nxt
+          return prev
+    hints:
+      - "Куда должна указывать ссылка next первого вагона после разворота?"
+      - "Идите по списку и переворачивайте ссылки по одной: каждому узлу нужно указать на предыдущий. Для этого держите указатели prev и node."
+      - "Перед тем как перезаписать node.next, сохраните его во временную переменную — иначе потеряете остаток списка. В конце новая голова — это prev."
+    spec:
+      function: reverse_train
+      arg_types: [ListNode]
+      return_type: ListNode
+    tests:
+      - {args: [[1, 2, 3, 4]], expected: [4, 3, 2, 1]}
+      - {args: [[1, 2]], expected: [2, 1]}
+      - {args: [[7]], expected: [7]}
+      - {name: Пустой состав, args: [[]], expected: [], hidden: true}
+      - {name: Повторы номеров, args: [[5, 5, 1]], expected: [1, 5, 5], hidden: true}
+      - name: Длинный состав
+        args_expr: "[list(range(100000))]"
+        expected_expr: "list(range(99999, -1, -1))"
+        hidden: true
+    variants:
+      javascript:
+        function: reverseTrain
+        starter: |
+          function reverseTrain(head) {
+          }
+        solution: |
+          function reverseTrain(head) {
+            let prev = null;
+            let node = head;
+            while (node !== null) {
+              const next = node.next;
+              node.next = prev;
+              prev = node;
+              node = next;
+            }
+            return prev;
+          }
+
+  - slug: middle-wagon
+    title: Вагон-ресторан посередине
+    language: python
+    difficulty: easy
+    category: data-structures
+    interview: false
+    minutes: 10
+    tags: [связный список, два указателя]
+    statement: |
+      Вагон-ресторан ставят в середину состава. Состав — непустой односвязный список узлов
+      `ListNode` (поля `val` и `next`). Длина заранее неизвестна.
+
+      Напишите функцию `middle_wagon(head)`, которая возвращает **номер** (`val`) среднего
+      вагона. Если вагонов чётное число, средних два — верните номер второго из них.
+
+      **Примеры**
+
+      ```
+      1 → 2 → 3 → 4 → 5  ->  3
+      1 → 2 → 3 → 4      ->  3
+      9                  ->  9
+      ```
+
+      Попробуйте найти середину за один проход, не считая длину заранее.
+    starter: |
+      def middle_wagon(head):
+          pass
+    solution: |
+      def middle_wagon(head):
+          slow = fast = head
+          while fast is not None and fast.next is not None:
+              slow = slow.next
+              fast = fast.next.next
+          return slow.val
+    hints:
+      - "Если один человек идёт вдоль поезда вдвое быстрее другого, где окажется второй, когда первый дойдёт до конца?"
+      - "Заведите два указателя: «медленный» делает шаг на один узел, «быстрый» — на два."
+      - "Двигайтесь, пока у быстрого указателя есть и текущий, и следующий узел. Тогда для чётной длины медленный остановится как раз на втором из средних."
+    spec:
+      function: middle_wagon
+      arg_types: [ListNode]
+    tests:
+      - {args: [[1, 2, 3, 4, 5]], expected: 3}
+      - {args: [[1, 2, 3, 4]], expected: 3}
+      - {args: [[9]], expected: 9}
+      - {name: Два вагона, args: [[4, 8]], expected: 8, hidden: true}
+      - {name: Одинаковые номера, args: [[0, 0, 0]], expected: 0, hidden: true}
+      - name: Длинный состав
+        args_expr: "[list(range(100001))]"
+        expected: 50000
+        hidden: true
+    variants:
+      javascript:
+        function: middleWagon
+        starter: |
+          function middleWagon(head) {
+          }
+        solution: |
+          function middleWagon(head) {
+            let slow = head;
+            let fast = head;
+            while (fast !== null && fast.next !== null) {
+              slow = slow.next;
+              fast = fast.next.next;
+            }
+            return slow.val;
+          }
+
+  - slug: first-unique-code
+    title: Единственный код в заказе
+    language: python
+    difficulty: easy
+    category: data-structures
+    interview: false
+    minutes: 10
+    tags: [хеш-таблица, строки]
+    statement: |
+      Склад кодирует товары в заказе одной буквой, и строка `codes` — это все товары
+      заказа подряд. Сборщику удобнее начинать с товара, который встречается в заказе
+      **ровно один раз**. Найдите первый такой товар.
+
+      Напишите функцию `first_unique(codes)`, которая возвращает индекс первого символа,
+      встречающегося в строке ровно один раз, или `-1`, если таких нет.
+
+      **Примеры**
+
+      ```
+      "ababc"   ->  4
+      "абвгаб"  ->  2     # «в»
+      "aabb"    ->  -1
+      ```
+
+      **Ограничения:** длина строки до `10^5`, символы — любые буквы. Подсчёт количества
+      каждого символа заново для каждой позиции работает слишком долго.
+    starter: |
+      def first_unique(codes):
+          pass
+    solution: |
+      from collections import Counter
+
+
+      def first_unique(codes):
+          counts = Counter(codes)
+          for i, ch in enumerate(codes):
+              if counts[ch] == 1:
+                  return i
+          return -1
+    hints:
+      - "Можно ли понять, что символ уникален, глядя только на символы до него?"
+      - "Нужно два прохода: сначала посчитать, сколько раз встречается каждый символ, потом найти первый с количеством 1."
+      - "Для подсчёта подойдёт словарь или collections.Counter; второй проход — обычный enumerate по строке."
+    spec:
+      function: first_unique
+      time_limit_ms: 1000
+    tests:
+      - {args: ["ababc"], expected: 4}
+      - {args: ["абвгаб"], expected: 2}
+      - {args: ["aabb"], expected: -1}
+      - {name: Пустой заказ, args: [""], expected: -1, hidden: true}
+      - {name: Один товар, args: ["z"], expected: 0, hidden: true}
+      - {name: Регистр различается, args: ["aA"], expected: 0, hidden: true}
+      - name: Большой заказ
+        args_expr: "['ab' * 50000 + 'c']"
+        expected: 100000
+        hidden: true
+    variants:
+      javascript:
+        function: firstUnique
+        starter: |
+          function firstUnique(codes) {
+          }
+        solution: |
+          function firstUnique(codes) {
+            const counts = new Map();
+            for (const ch of codes) counts.set(ch, (counts.get(ch) || 0) + 1);
+            for (let i = 0; i < codes.length; i++) {
+              if (counts.get(codes[i]) === 1) return i;
+            }
+            return -1;
+          }
+
+  # ------------------------------------------------------------------ medium
+  - slug: cheapest-stack
+    title: Стопка накладных с минимумом
+    language: python
+    difficulty: medium
+    category: data-structures
+    interview: false
+    minutes: 20
+    tags: [стек, проектирование класса]
+    statement: |
+      Бухгалтер складывает накладные в стопку: новую кладёт сверху и снимает тоже только
+      сверху. В любой момент ему нужно мгновенно знать **самую дешёвую** накладную в стопке.
+
+      Реализуйте класс `CheapestStack`:
+
+      * `push(price)` — положить накладную с суммой `price` сверху;
+      * `pop()` — снять верхнюю накладную и вернуть её сумму; для пустой стопки вернуть `None`;
+      * `cheapest()` — вернуть минимальную сумму среди накладных в стопке, не меняя её;
+        для пустой стопки вернуть `None`.
+
+      Все три операции должны работать за `O(1)`: пересчитывать минимум по всей стопке нельзя.
+
+      **Пример**
+
+      ```
+      s = CheapestStack()
+      s.push(5); s.push(2); s.push(7)
+      s.cheapest()  # 2
+      s.pop()       # 7
+      s.pop()       # 2
+      s.cheapest()  # 5
+      ```
+
+      В тестах вызовы записаны как список операций, а ожидаемый ответ — список
+      возвращаемых значений (у конструктора и `push` это `null`).
+    starter: |
+      class CheapestStack:
+          def __init__(self):
+              pass
+
+          def push(self, price):
+              pass
+
+          def pop(self):
+              pass
+
+          def cheapest(self):
+              pass
+    solution: |
+      class CheapestStack:
+          def __init__(self):
+              self._items = []  # пары (сумма, минимум на этой высоте)
+
+          def push(self, price):
+              low = price if not self._items else min(price, self._items[-1][1])
+              self._items.append((price, low))
+
+          def pop(self):
+              if not self._items:
+                  return None
+              return self._items.pop()[0]
+
+          def cheapest(self):
+              return self._items[-1][1] if self._items else None
+    hints:
+      - "Когда снимается верхняя накладная, минимум может измениться. Откуда взять новый минимум, не перебирая стопку?"
+      - "Минимум стопки зависит только от того, какие накладные лежат ниже. Запомните его для каждой высоты стопки в момент push."
+      - "Храните в стеке пары (сумма, минимум среди этой и всех нижних). Тогда cheapest — это второй элемент верхней пары, а pop просто снимает пару."
+    spec:
+      mode: class
+      class: CheapestStack
+    tests:
+      - ops: [[CheapestStack, []], [push, [5]], [push, [2]], [push, [7]], [cheapest, []], [pop, []], [pop, []], [cheapest, []]]
+        expected: [null, null, null, null, 2, 7, 2, 5]
+      - ops: [[CheapestStack, []], [push, [3]], [cheapest, []], [push, [1]], [cheapest, []]]
+        expected: [null, null, 3, null, 1]
+      - name: Пустая стопка
+        ops: [[CheapestStack, []], [pop, []], [cheapest, []]]
+        expected: [null, null, null]
+        hidden: true
+      - name: Повторяющийся минимум
+        ops: [[CheapestStack, []], [push, [2]], [push, [2]], [push, [4]], [pop, []], [pop, []], [cheapest, []], [pop, []], [cheapest, []]]
+        expected: [null, null, null, null, 4, 2, 2, 2, null]
+        hidden: true
+      - name: Отрицательные суммы (возвраты)
+        ops: [[CheapestStack, []], [push, [-1]], [push, [-5]], [push, [0]], [cheapest, []], [pop, []], [pop, []], [cheapest, []]]
+        expected: [null, null, null, null, -5, 0, -5, -1]
+        hidden: true
+    variants:
+      javascript:
+        class: CheapestStack
+        starter: |
+          class CheapestStack {
+            constructor() {}
+
+            push(price) {}
+
+            pop() {}
+
+            cheapest() {}
+          }
+        solution: |
+          class CheapestStack {
+            constructor() {
+              this.items = [];
+            }
+
+            push(price) {
+              const low = this.items.length === 0 ? price : Math.min(price, this.items[this.items.length - 1][1]);
+              this.items.push([price, low]);
+            }
+
+            pop() {
+              if (this.items.length === 0) return null;
+              return this.items.pop()[0];
+            }
+
+            cheapest() {
+              return this.items.length ? this.items[this.items.length - 1][1] : null;
+            }
+          }
+
+  - slug: recent-cache
+    title: Кеш последних карточек
+    language: python
+    difficulty: medium
+    category: data-structures
+    interview: true
+    minutes: 30
+    tags: [хеш-таблица, связный список, проектирование класса]
+    statement: |
+      Приложение для изучения слов держит в памяти ограниченное число карточек. Когда места
+      не хватает, выбрасывается карточка, к которой **дольше всего не обращались** (ни
+      чтением, ни записью).
+
+      Реализуйте класс `RecentCache(capacity)` (`capacity ≥ 1`):
+
+      * `get(key)` — вернуть значение карточки или `-1`, если её нет. Удачное чтение делает
+        карточку самой «свежей»;
+      * `put(key, value)` — записать карточку (новую или обновить существующую) и сделать её
+        самой свежей. Если после добавления новой карточки их больше `capacity`, удалить
+        самую давно использованную.
+
+      Обе операции — за `O(1)` в среднем.
+
+      **Пример**
+
+      ```
+      c = RecentCache(2)
+      c.put("кот", 1); c.put("дом", 2)
+      c.get("кот")      # 1   — «кот» стал самым свежим
+      c.put("лес", 3)   # вытесняется «дом»
+      c.get("дом")      # -1
+      ```
+    starter: |
+      class RecentCache:
+          def __init__(self, capacity):
+              pass
+
+          def get(self, key):
+              pass
+
+          def put(self, key, value):
+              pass
+    solution: |
+      from collections import OrderedDict
+
+
+      class RecentCache:
+          def __init__(self, capacity):
+              self.capacity = capacity
+              self.items = OrderedDict()
+
+          def get(self, key):
+              if key not in self.items:
+                  return -1
+              self.items.move_to_end(key)
+              return self.items[key]
+
+          def put(self, key, value):
+              self.items[key] = value
+              self.items.move_to_end(key)
+              if len(self.items) > self.capacity:
+                  self.items.popitem(last=False)
+    hints:
+      - "Какие две вещи кешу нужно уметь быстро: найти карточку по ключу и… что ещё?"
+      - "Нужен порядок использования: от самой давней к самой свежей. Словарь даёт поиск, а порядок можно хранить в двусвязном списке (или в OrderedDict, который устроен именно так)."
+      - "При get и put переносите ключ в конец порядка (move_to_end). Если после вставки размер больше capacity — удалите элемент из начала (popitem(last=False))."
+    spec:
+      mode: class
+      class: RecentCache
+    tests:
+      - ops: [[RecentCache, [2]], [put, ["кот", 1]], [put, ["дом", 2]], [get, ["кот"]], [put, ["лес", 3]], [get, ["дом"]], [get, ["лес"]], [get, ["кот"]]]
+        expected: [null, null, null, 1, null, -1, 3, 1]
+      - ops: [[RecentCache, [1]], [put, [1, 10]], [put, [2, 20]], [get, [1]], [get, [2]]]
+        expected: [null, null, null, -1, 20]
+      - name: Обновление не вытесняет
+        ops: [[RecentCache, [2]], [put, ["a", 1]], [put, ["b", 2]], [put, ["a", 5]], [get, ["a"]], [get, ["b"]]]
+        expected: [null, null, null, null, 5, 2]
+        hidden: true
+      - name: Обновление освежает ключ
+        ops: [[RecentCache, [2]], [put, ["a", 1]], [put, ["b", 2]], [put, ["a", 3]], [put, ["c", 4]], [get, ["b"]], [get, ["a"]], [get, ["c"]]]
+        expected: [null, null, null, null, null, -1, 3, 4]
+        hidden: true
+      - name: Промах не меняет порядок
+        ops: [[RecentCache, [2]], [put, ["x", 1]], [put, ["y", 2]], [get, ["z"]], [put, ["w", 3]], [get, ["x"]], [get, ["y"]]]
+        expected: [null, null, null, -1, null, -1, 2]
+        hidden: true
+    variants:
+      javascript:
+        class: RecentCache
+        starter: |
+          class RecentCache {
+            constructor(capacity) {}
+
+            get(key) {}
+
+            put(key, value) {}
+          }
+        solution: |
+          class RecentCache {
+            constructor(capacity) {
+              this.capacity = capacity;
+              this.items = new Map(); // Map помнит порядок вставки
+            }
+
+            get(key) {
+              if (!this.items.has(key)) return -1;
+              const value = this.items.get(key);
+              this.items.delete(key);
+              this.items.set(key, value);
+              return value;
+            }
+
+            put(key, value) {
+              this.items.delete(key);
+              this.items.set(key, value);
+              if (this.items.size > this.capacity) {
+                this.items.delete(this.items.keys().next().value);
+              }
+            }
+          }
+
+  - slug: tree-level-sums
+    title: Бюджет по уровням оргструктуры
+    language: python
+    difficulty: medium
+    category: data-structures
+    interview: true
+    minutes: 20
+    tags: [деревья, обход в ширину, очередь]
+    statement: |
+      Оргструктура небольшой компании — двоичное дерево: у каждого руководителя не больше
+      двух прямых подчинённых. Значение узла `val` — месячный бюджет сотрудника. Финансовому
+      директору нужен отчёт: **сумма бюджетов на каждом уровне** иерархии, сверху вниз.
+
+      Напишите функцию `level_sums(root)`, которая принимает корень дерева (`TreeNode` с
+      полями `val`, `left`, `right`; пустое дерево — `None`) и возвращает список сумм по
+      уровням.
+
+      В тестах дерево записано по уровням слева направо, `null` — отсутствующий узел:
+
+      ```
+      [5, 3, 8, 1, 4, null, 9]
+
+              5
+             / \
+            3   8
+           / \   \
+          1   4   9
+
+      ->  [5, 11, 14]
+      ```
+
+      Класс `TreeNode` доступен без импорта.
+    starter: |
+      def level_sums(root):
+          pass
+    solution: |
+      from collections import deque
+
+
+      def level_sums(root):
+          if root is None:
+              return []
+          sums = []
+          queue = deque([root])
+          while queue:
+              total = 0
+              for _ in range(len(queue)):
+                  node = queue.popleft()
+                  total += node.val
+                  if node.left:
+                      queue.append(node.left)
+                  if node.right:
+                      queue.append(node.right)
+              sums.append(total)
+          return sums
+    hints:
+      - "Какой обход дерева естественно идёт «этажами» — сначала весь первый уровень, потом весь второй?"
+      - "Обход в ширину с очередью: в очереди в начале каждой итерации лежат ровно узлы одного уровня."
+      - "Запомните len(queue) перед обработкой уровня и вынимайте ровно столько узлов, суммируя их значения и добавляя детей в очередь."
+    spec:
+      function: level_sums
+      arg_types: [TreeNode]
+    tests:
+      - {args: [[5, 3, 8, 1, 4, null, 9]], expected: [5, 11, 14]}
+      - {args: [[7]], expected: [7]}
+      - {args: [[1, 2, null, 3, null, 4]], expected: [1, 2, 3, 4]}
+      - {name: Пустая компания, args: [[]], expected: [], hidden: true}
+      - {name: Отрицательные значения, args: [[-1, 2, -3]], expected: [-1, -1], hidden: true}
+      - name: Большое полное дерево
+        args_expr: "[[1] * 65535]"
+        expected_expr: "[2 ** k for k in range(16)]"
+        hidden: true
+    variants:
+      javascript:
+        function: levelSums
+        starter: |
+          function levelSums(root) {
+          }
+        solution: |
+          function levelSums(root) {
+            if (root === null) return [];
+            const sums = [];
+            let level = [root];
+            while (level.length) {
+              let total = 0;
+              const next = [];
+              for (const node of level) {
+                total += node.val;
+                if (node.left) next.push(node.left);
+                if (node.right) next.push(node.right);
+              }
+              sums.push(total);
+              level = next;
+            }
+            return sums;
+          }
+
+  - slug: next-taller-building
+    title: Вид из окна
+    language: python
+    difficulty: medium
+    category: data-structures
+    interview: true
+    minutes: 25
+    tags: [стек, монотонный стек, массивы]
+    statement: |
+      Вдоль набережной стоят дома, их высоты — список `heights` (слева направо). Жильцы
+      смотрят на восток, то есть вправо. Вид из дома заканчивается на ближайшем доме справа,
+      который **строго выше** него.
+
+      Напишите функцию `next_taller(heights)`, которая для каждого дома возвращает индекс
+      ближайшего строго более высокого дома справа или `-1`, если вид ничем не закрыт.
+
+      **Примеры**
+
+      ```
+      [3, 1, 4, 1, 5]  ->  [2, 2, 4, 4, -1]
+      [2, 2, 3]        ->  [2, 2, -1]
+      [5, 4, 3]        ->  [-1, -1, -1]
+      ```
+
+      **Ограничения:** до `10^5` домов. Для каждого дома искать ответ перебором вправо —
+      это `O(n²)` на «лесенке» из убывающих домов, так нельзя.
+    starter: |
+      def next_taller(heights):
+          pass
+    solution: |
+      def next_taller(heights):
+          answer = [-1] * len(heights)
+          waiting = []  # индексы домов, для которых ещё не нашёлся более высокий
+          for i, h in enumerate(heights):
+              while waiting and heights[waiting[-1]] < h:
+                  answer[waiting.pop()] = i
+              waiting.append(i)
+          return answer
+    hints:
+      - "Когда появляется очередной дом, для каких из предыдущих домов он становится ответом?"
+      - "Держите стек домов, которые ещё «ждут» более высокого соседа. Высоты в этом стеке не возрастают снизу вверх."
+      - "Для нового дома i снимайте со стека все дома ниже него и записывайте им ответ i, затем положите i в стек. Каждый индекс попадает в стек и снимается не больше одного раза."
+    spec:
+      function: next_taller
+      time_limit_ms: 1500
+    tests:
+      - {args: [[3, 1, 4, 1, 5]], expected: [2, 2, 4, 4, -1]}
+      - {args: [[2, 2, 3]], expected: [2, 2, -1]}
+      - {args: [[5, 4, 3]], expected: [-1, -1, -1]}
+      - {name: Пустая набережная, args: [[]], expected: [], hidden: true}
+      - {name: Возрастание, args: [[1, 2, 3]], expected: [1, 2, -1], hidden: true}
+      - {name: Пик в середине, args: [[1, 9, 2, 3, 1]], expected: [1, -1, 3, -1, -1], hidden: true}
+      - name: Лесенка вниз и небоскрёб
+        args_expr: "[list(range(100000, 0, -1)) + [100001]]"
+        expected_expr: "[100000] * 100000 + [-1]"
+        hidden: true
+    variants:
+      javascript:
+        function: nextTaller
+        starter: |
+          function nextTaller(heights) {
+          }
+        solution: |
+          function nextTaller(heights) {
+            const answer = new Array(heights.length).fill(-1);
+            const waiting = [];
+            for (let i = 0; i < heights.length; i++) {
+              while (waiting.length && heights[waiting[waiting.length - 1]] < heights[i]) {
+                answer[waiting.pop()] = i;
+              }
+              waiting.push(i);
+            }
+            return answer;
+          }
+
+  # ------------------------------------------------------------------ hard
+  - slug: running-median-board
+    title: Табло медианного чека
+    language: python
+    difficulty: hard
+    category: data-structures
+    interview: false
+    minutes: 40
+    tags: [куча, потоковые данные]
+    statement: |
+      В кофейне над кассой висит табло, которое после каждой покупки показывает **медианный
+      чек** за смену. Чеки — целые числа, приходят по одному в списке `checks`.
+
+      После каждого нового чека табло показывает нижнюю медиану всех чеков на данный момент:
+      если отсортировать `k` чеков, это элемент с индексом `(k - 1) // 2` (при нечётном `k` —
+      ровно середина, при чётном — меньший из двух средних).
+
+      Напишите функцию `median_board(checks)`, которая возвращает список значений табло
+      после каждого чека.
+
+      **Пример**
+
+      ```
+      [5, 2, 8, 1]  ->  [5, 2, 5, 2]
+      ```
+
+      * после 5: `[5]` → 5
+      * после 2: `[2, 5]` → 2
+      * после 8: `[2, 5, 8]` → 5
+      * после 1: `[1, 2, 5, 8]` → 2
+
+      **Ограничения:** до `2·10^5` чеков. Пересортировка или вставка в отсортированный
+      список на каждом шаге слишком медленная — нужно `O(log n)` на чек.
+    starter: |
+      def median_board(checks):
+          pass
+    solution: |
+      import heapq
+
+
+      def median_board(checks):
+          low = []   # макс-куча (храним со знаком минус): меньшая половина
+          high = []  # мин-куча: большая половина
+          board = []
+          for x in checks:
+              if low and x > -low[0]:
+                  heapq.heappush(high, x)
+              else:
+                  heapq.heappush(low, -x)
+              # в low столько же элементов, сколько в high, или на один больше
+              if len(low) > len(high) + 1:
+                  heapq.heappush(high, -heapq.heappop(low))
+              elif len(high) > len(low):
+                  heapq.heappush(low, -heapq.heappop(high))
+              board.append(-low[0])
+          return board
+    hints:
+      - "Нижняя медиана делит чеки на две половины. Какие операции нужны с каждой из половин?"
+      - "Держите меньшую половину в куче, которая быстро отдаёт максимум, а большую — в куче, которая отдаёт минимум. Медиана — вершина первой кучи."
+      - "Новый чек кладите в нужную половину, сравнив с вершиной меньшей половины, а затем перекладывайте по одному элементу, чтобы размер меньшей половины был равен большей или больше на один. В Python макс-кучу делают из heapq, храня числа со знаком минус."
+    spec:
+      function: median_board
+      time_limit_ms: 1500
+    tests:
+      - {args: [[5, 2, 8, 1]], expected: [5, 2, 5, 2]}
+      - {args: [[7]], expected: [7]}
+      - {args: [[3, 3, 3]], expected: [3, 3, 3]}
+      - {name: Пустая смена, args: [[]], expected: [], hidden: true}
+      - {name: Отрицательные чеки (возвраты), args: [[-1, -5, 10, 0]], expected: [-1, -5, -1, -1], hidden: true}
+      - {name: Возрастающие чеки, args: [[1, 2, 3, 4, 5, 6]], expected: [1, 1, 2, 2, 3, 3], hidden: true}
+      - name: Долгая смена, чеки убывают
+        args_expr: "[list(range(200000, 0, -1))]"
+        expected_expr: "[200000 - k + 1 + (k - 1) // 2 for k in range(1, 200001)]"
+        hidden: true
+    variants:
+      javascript:
+        function: medianBoard
+        starter: |
+          function medianBoard(checks) {
+          }
+        solution: |
+          class Heap {
+            constructor(less) {
+              this.a = [];
+              this.less = less;
+            }
+            get size() {
+              return this.a.length;
+            }
+            top() {
+              return this.a[0];
+            }
+            push(x) {
+              const a = this.a;
+              a.push(x);
+              let i = a.length - 1;
+              while (i > 0) {
+                const p = (i - 1) >> 1;
+                if (!this.less(a[i], a[p])) break;
+                [a[i], a[p]] = [a[p], a[i]];
+                i = p;
+              }
+            }
+            pop() {
+              const a = this.a;
+              const top = a[0];
+              const last = a.pop();
+              if (a.length) {
+                a[0] = last;
+                let i = 0;
+                for (;;) {
+                  const l = 2 * i + 1;
+                  const r = l + 1;
+                  let m = i;
+                  if (l < a.length && this.less(a[l], a[m])) m = l;
+                  if (r < a.length && this.less(a[r], a[m])) m = r;
+                  if (m === i) break;
+                  [a[i], a[m]] = [a[m], a[i]];
+                  i = m;
+                }
+              }
+              return top;
+            }
+          }
+
+          function medianBoard(checks) {
+            const low = new Heap((x, y) => x > y); // максимум сверху
+            const high = new Heap((x, y) => x < y); // минимум сверху
+            const board = [];
+            for (const x of checks) {
+              if (low.size && x > low.top()) high.push(x);
+              else low.push(x);
+              if (low.size > high.size + 1) high.push(low.pop());
+              else if (high.size > low.size) low.push(high.pop());
+              board.push(low.top());
+            }
+            return board;
+          }
+
+  - slug: module-study-order
+    title: Порядок изучения модулей
+    language: python
+    difficulty: hard
+    category: data-structures
+    interview: true
+    minutes: 40
+    tags: [графы, топологическая сортировка, куча]
+    statement: |
+      Методист собирает учебную программу из `n` модулей, пронумерованных от `0` до `n - 1`.
+      Некоторые модули опираются на другие: пара `[a, b]` в списке `requires` означает, что
+      модуль `a` нужно пройти **раньше** модуля `b`.
+
+      Напишите функцию `study_order(n, requires)`, которая возвращает порядок прохождения
+      всех модулей, соблюдающий все зависимости. Если подходящих порядков несколько, на
+      каждом шаге выбирается **модуль с наименьшим номером** среди доступных (так программа
+      выглядит аккуратнее). Если зависимости противоречат друг другу (есть цикл), верните
+      пустой список.
+
+      **Примеры**
+
+      ```
+      n = 4, requires = [[1, 0], [2, 0], [3, 1], [3, 2]]  ->  [3, 1, 2, 0]
+      n = 3, requires = []                                 ->  [0, 1, 2]
+      n = 2, requires = [[0, 1], [1, 0]]                   ->  []
+      ```
+
+      **Ограничения:** `1 ≤ n ≤ 10^5`, до `10^5` зависимостей. Искать минимальный доступный
+      модуль перебором всех модулей на каждом шаге слишком долго.
+    starter: |
+      def study_order(n, requires):
+          pass
+    solution: |
+      import heapq
+
+
+      def study_order(n, requires):
+          after = [[] for _ in range(n)]
+          waiting_for = [0] * n
+          for a, b in requires:
+              after[a].append(b)
+              waiting_for[b] += 1
+          ready = [v for v in range(n) if waiting_for[v] == 0]
+          heapq.heapify(ready)
+          order = []
+          while ready:
+              v = heapq.heappop(ready)
+              order.append(v)
+              for u in after[v]:
+                  waiting_for[u] -= 1
+                  if waiting_for[u] == 0:
+                      heapq.heappush(ready, u)
+          return order if len(order) == n else []
+    hints:
+      - "Какие модули можно поставить в программу самыми первыми?"
+      - "Алгоритм Кана: считайте для каждого модуля, сколько зависимостей у него ещё не пройдено; модули с нулём доступны. Пройдя модуль, уменьшайте счётчики у тех, кто от него зависит."
+      - "Чтобы каждый раз брать наименьший доступный номер, храните доступные модули в мин-куче. Если в итоговом порядке меньше n модулей — в графе есть цикл."
+    spec:
+      function: study_order
+      time_limit_ms: 2000
+    tests:
+      - {args: [4, [[1, 0], [2, 0], [3, 1], [3, 2]]], expected: [3, 1, 2, 0]}
+      - {args: [3, []], expected: [0, 1, 2]}
+      - {args: [2, [[0, 1], [1, 0]]], expected: []}
+      - {name: Один модуль, args: [1, []], expected: [0], hidden: true}
+      - {name: Выбор наименьшего, args: [5, [[4, 0], [3, 0], [0, 1]]], expected: [2, 3, 4, 0, 1], hidden: true}
+      - {name: Петля, args: [2, [[1, 1]]], expected: [], hidden: true}
+      - name: Много доступных модулей
+        args_expr: "[100000, [[i, i + 50000] for i in range(50000)]]"
+        expected_expr: "list(range(100000))"
+        hidden: true
+      - name: Длинная цепочка
+        args_expr: "[100000, [[i + 1, i] for i in range(99999)]]"
+        expected_expr: "list(range(99999, -1, -1))"
+        hidden: true
+    variants:
+      javascript:
+        function: studyOrder
+        starter: |
+          function studyOrder(n, requires) {
+          }
+        solution: |
+          function heapPush(a, x) {
+            a.push(x);
+            let i = a.length - 1;
+            while (i > 0) {
+              const p = (i - 1) >> 1;
+              if (a[p] <= a[i]) break;
+              [a[p], a[i]] = [a[i], a[p]];
+              i = p;
+            }
+          }
+
+          function heapPop(a) {
+            const top = a[0];
+            const last = a.pop();
+            if (a.length) {
+              a[0] = last;
+              let i = 0;
+              for (;;) {
+                const l = 2 * i + 1;
+                const r = l + 1;
+                let m = i;
+                if (l < a.length && a[l] < a[m]) m = l;
+                if (r < a.length && a[r] < a[m]) m = r;
+                if (m === i) break;
+                [a[m], a[i]] = [a[i], a[m]];
+                i = m;
+              }
+            }
+            return top;
+          }
+
+          function studyOrder(n, requires) {
+            const after = Array.from({ length: n }, () => []);
+            const waitingFor = new Array(n).fill(0);
+            for (const [a, b] of requires) {
+              after[a].push(b);
+              waitingFor[b]++;
+            }
+            const ready = [];
+            for (let v = 0; v < n; v++) if (waitingFor[v] === 0) heapPush(ready, v);
+            const order = [];
+            while (ready.length) {
+              const v = heapPop(ready);
+              order.push(v);
+              for (const u of after[v]) {
+                if (--waitingFor[u] === 0) heapPush(ready, u);
+              }
+            }
+            return order.length === n ? order : [];
+          }

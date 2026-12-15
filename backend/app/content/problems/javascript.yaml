@@ -1,0 +1,616 @@
+problems:
+  - slug: group-by-city
+    title: Участники по городам
+    language: javascript
+    difficulty: easy
+    category: javascript
+    interview: false
+    minutes: 15
+    tags: [массивы, объекты, reduce]
+    statement: |
+      Организаторы хакатона выгрузили список участников — массив объектов
+      `{ name, city }`. Для рассылки приглашений на офлайн-встречи нужен справочник
+      «город → участники».
+
+      Напишите функцию `groupByCity(users)`, которая возвращает объект, где ключ — название
+      города, а значение — массив имён участников из этого города, отсортированный обычным
+      `sort()`.
+
+      * Участники без города (поле `city` отсутствует или пустая строка) в справочник не
+        попадают.
+      * Одинаковые имена сохраняются все.
+      * Исходный массив менять нельзя.
+
+      **Пример**
+
+      ```js
+      groupByCity([
+        { name: "Ира", city: "Казань" },
+        { name: "Олег", city: "Пермь" },
+        { name: "Анна", city: "Казань" },
+      ]);
+      // { "Казань": ["Анна", "Ира"], "Пермь": ["Олег"] }
+      ```
+
+      Попробуйте решить через `reduce`.
+    starter: |
+      function groupByCity(users) {
+        // ваш код
+      }
+    solution: |
+      function groupByCity(users) {
+        const groups = users.reduce((acc, { name, city }) => {
+          if (!city) return acc;
+          if (!acc[city]) acc[city] = [];
+          acc[city].push(name);
+          return acc;
+        }, {});
+        for (const names of Object.values(groups)) names.sort();
+        return groups;
+      }
+    hints:
+      - "С каким начальным значением удобно начать reduce, если в итоге нужен объект?"
+      - "На каждом шаге берите аккумулятор-объект, при необходимости создавайте в нём пустой массив для города и добавляйте имя."
+      - "Сортировку делайте после сборки: пройдите по Object.values(groups) и вызовите sort() у каждого массива. Пользователей без city пропускайте проверкой if (!city)."
+    spec:
+      function: groupByCity
+    tests:
+      - args: [[{name: "Ира", city: "Казань"}, {name: "Олег", city: "Пермь"}, {name: "Анна", city: "Казань"}]]
+        expected: {"Казань": ["Анна", "Ира"], "Пермь": ["Олег"]}
+      - args: [[]]
+        expected: {}
+      - args: [[{name: "Мария", city: "Омск"}]]
+        expected: {"Омск": ["Мария"]}
+      - name: Без города
+        args: [[{name: "Аноним"}, {name: "Пётр", city: ""}, {name: "Лев", city: "Омск"}]]
+        expected: {"Омск": ["Лев"]}
+        hidden: true
+      - name: Одинаковые имена
+        args: [[{name: "Ян", city: "Сочи"}, {name: "Ян", city: "Сочи"}, {name: "Ада", city: "Сочи"}]]
+        expected: {"Сочи": ["Ада", "Ян", "Ян"]}
+        hidden: true
+
+  - slug: parse-query-string
+    title: Разбор параметров ссылки
+    language: typescript
+    difficulty: easy
+    category: javascript
+    interview: false
+    minutes: 20
+    tags: [строки, объекты, typescript]
+    statement: |
+      Маркетологи размечают ссылки параметрами: `?city=Kazan&tag=js&tag=ts`. Аналитику
+      нужна типизированная функция, которая превращает такую строку в объект.
+
+      Напишите на TypeScript функцию
+      `parseQuery(query: string): Record<string, string | string[]>`.
+
+      Правила:
+
+      * начальный `?` (если есть) отбрасывается, пары разделены `&`, пустые пары пропускаются;
+      * ключ и значение разделены **первым** знаком `=`; пара без `=` — это ключ с пустым
+        значением `""`;
+      * `+` означает пробел, остальное декодируется через `decodeURIComponent`
+        (и в ключах, и в значениях);
+      * если ключ встречается один раз — значение строка; если несколько — массив всех
+        значений в порядке появления.
+
+      **Пример**
+
+      ```ts
+      parseQuery("?city=Kazan&tag=js&tag=ts&q=hello+world");
+      // { city: "Kazan", tag: ["js", "ts"], q: "hello world" }
+      ```
+
+      Код проверяется `tsc --strict`, так что следите за типами.
+    starter: |
+      function parseQuery(query: string): Record<string, string | string[]> {
+        return {};
+      }
+    solution: |
+      const decode = (part: string): string => decodeURIComponent(part.replace(/\+/g, " "));
+
+      function parseQuery(query: string): Record<string, string | string[]> {
+        const result: Record<string, string | string[]> = {};
+        const body = query.startsWith("?") ? query.slice(1) : query;
+        for (const pair of body.split("&")) {
+          if (pair === "") continue;
+          const eq = pair.indexOf("=");
+          const key = decode(eq === -1 ? pair : pair.slice(0, eq));
+          const value = decode(eq === -1 ? "" : pair.slice(eq + 1));
+          const prev = result[key];
+          if (prev === undefined) result[key] = value;
+          else if (Array.isArray(prev)) prev.push(value);
+          else result[key] = [prev, value];
+        }
+        return result;
+      }
+    hints:
+      - "Разбейте работу на шаги: убрать ?, разрезать по &, в каждой паре найти первый =. Почему split(\"=\") здесь опасен?"
+      - "Для поиска первого = используйте indexOf и slice. Перед decodeURIComponent замените все + на пробел регулярным выражением /\\+/g."
+      - "При записи значения проверьте, что уже лежит под ключом: undefined — кладите строку, массив — push, строка — превратите в массив [старое, новое]. Array.isArray подскажет TypeScript нужный тип."
+    spec:
+      function: parseQuery
+    tests:
+      - {args: ["?city=Kazan&tag=js&tag=ts"], expected: {city: "Kazan", tag: ["js", "ts"]}}
+      - {args: ["q=hello+world&lang=%D1%80%D1%83"], expected: {q: "hello world", lang: "ру"}}
+      - {args: [""], expected: {}}
+      - {name: Пары без значения, args: ["flag&x=1&&y="], expected: {flag: "", x: "1", y: ""}, hidden: true}
+      - {name: Три повтора, args: ["a=1&a=2&a=3"], expected: {a: ["1", "2", "3"]}, hidden: true}
+      - {name: Знак равенства в значении, args: ["eq=a%3Db=c"], expected: {eq: "a=b=c"}, hidden: true}
+
+  - slug: memoize-helper
+    title: Запоминающая обёртка
+    language: javascript
+    difficulty: medium
+    category: javascript
+    interview: true
+    minutes: 20
+    tags: [замыкания, функции высшего порядка, кеширование]
+    statement: |
+      Калькулятор тарифов вызывает тяжёлую функцию расчёта много раз с одними и теми же
+      аргументами. Сделайте универсальную обёртку `memoize(fn)`: она возвращает новую
+      функцию, которая для уже встречавшегося набора аргументов отдаёт сохранённый результат,
+      не вызывая `fn` повторно.
+
+      Требования:
+
+      * кеш свой у каждой обёртки и хранится в **замыкании**;
+      * аргументы различаются точно: вызовы `("a,b", "c")` и `("a", "b,c")` — разные, как и
+        `(1)` и `("1")`; аргументами будут строки, числа, `true/false` и `null`;
+      * обёртка передаёт в `fn` все аргументы и `this`.
+
+      Проверка вызывает функцию `memoStats` из заготовки — не меняйте её. Она оборачивает
+      функцию, которая склеивает аргументы через `+` и считает свои настоящие вызовы, и
+      возвращает `{ results, realCalls }`.
+
+      **Пример**
+
+      ```js
+      memoStats([["a", "b"], ["a", "b"], ["b", "a"]]);
+      // { results: ["a+b", "a+b", "b+a"], realCalls: 2 }
+      ```
+    starter: |
+      function memoize(fn) {
+        // ваш код
+        return fn;
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      function memoStats(calls) {
+        let realCalls = 0;
+        const join = (...parts) => {
+          realCalls += 1;
+          return parts.join("+");
+        };
+        const fast = memoize(join);
+        const results = calls.map((args) => fast(...args));
+        return { results, realCalls };
+      }
+    solution: |
+      function memoize(fn) {
+        const cache = new Map();
+        return function (...args) {
+          const key = JSON.stringify(args);
+          if (!cache.has(key)) cache.set(key, fn.apply(this, args));
+          return cache.get(key);
+        };
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      function memoStats(calls) {
+        let realCalls = 0;
+        const join = (...parts) => {
+          realCalls += 1;
+          return parts.join("+");
+        };
+        const fast = memoize(join);
+        const results = calls.map((args) => fast(...args));
+        return { results, realCalls };
+      }
+    hints:
+      - "Где должен жить кеш, чтобы он сохранялся между вызовами обёртки, но не был общим для разных обёрток?"
+      - "Создайте Map внутри memoize и верните функцию, которая к нему обращается, — это и есть замыкание. Главный вопрос — какой ключ строить из массива аргументов."
+      - "args.join(\",\") и String(args) склеивают разные вызовы в один ключ. JSON.stringify(args) различает и запятые внутри строк, и строку \"1\" от числа 1. Вызывайте fn.apply(this, args), чтобы не потерять this."
+    spec:
+      function: memoStats
+    tests:
+      - {args: [[["a", "b"], ["a", "b"], ["b", "a"]]], expected: {results: ["a+b", "a+b", "b+a"], realCalls: 2}}
+      - {args: [[[1, 2], [1, 2], [1, 2]]], expected: {results: ["1+2", "1+2", "1+2"], realCalls: 1}}
+      - {args: [[]], expected: {results: [], realCalls: 0}}
+      - {name: Запятые в строках, args: [[["a,b", "c"], ["a", "b,c"]]], expected: {results: ["a,b+c", "a+b,c"], realCalls: 2}, hidden: true}
+      - {name: Число и строка, args: [[[1], ["1"], [1]]], expected: {results: ["1", "1", "1"], realCalls: 2}, hidden: true}
+      - {name: Без аргументов, args: [[[], []]], expected: {results: ["", ""], realCalls: 1}, hidden: true}
+
+  - slug: tiny-event-emitter
+    title: Шина событий для виджетов
+    language: javascript
+    difficulty: medium
+    category: javascript
+    interview: true
+    minutes: 30
+    tags: [классы, события, замыкания]
+    statement: |
+      Виджеты на странице общаются через общую шину событий. Реализуйте класс `Emitter`:
+
+      * `on(event, handler)` — подписать обработчик и **вернуть функцию отписки**, которая
+        снимает именно эту подписку;
+      * `once(event, handler)` — подписать обработчик, который сработает не больше одного раза;
+      * `off(event, handler)` — снять все подписки этого обработчика на это событие (если их
+        нет — ничего не делать);
+      * `emit(event, ...args)` — вызвать обработчики события в порядке подписки, передав им
+        `args`, и **вернуть, сколько обработчиков было вызвано**.
+
+      Список обработчиков фиксируется в момент вызова `emit`: если обработчик во время
+      `emit` отписывается сам или подписывает новых, это влияет только на следующие вызовы.
+      Один и тот же обработчик, подписанный дважды, вызывается дважды.
+
+      Проверка вызывает функцию `replay` из заготовки — не меняйте её. Она выполняет сценарий
+      команд и возвращает журнал: вызов обработчика `a` с аргументами `1, 2` пишется как
+      `"a(1,2)"`, а результат `emit` — как `"emit save -> 2"`.
+
+      **Пример**
+
+      ```js
+      replay([["on", "save", "a"], ["on", "save", "b"], ["emit", "save", 1, 2]]);
+      // ["a(1,2)", "b(1,2)", "emit save -> 2"]
+      ```
+    starter: |
+      class Emitter {
+        on(event, handler) {}
+
+        once(event, handler) {}
+
+        off(event, handler) {}
+
+        emit(event, ...args) {}
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      function replay(script) {
+        const bus = new Emitter();
+        const log = [];
+        const handlers = {};
+        const unsubscribers = {};
+        const handlerFor = (id) => {
+          if (!handlers[id]) handlers[id] = (...args) => log.push(`${id}(${args.join(",")})`);
+          return handlers[id];
+        };
+        for (const [cmd, ...rest] of script) {
+          if (cmd === "on") unsubscribers[rest[1]] = bus.on(rest[0], handlerFor(rest[1]));
+          else if (cmd === "once") bus.once(rest[0], handlerFor(rest[1]));
+          else if (cmd === "off") bus.off(rest[0], handlerFor(rest[1]));
+          else if (cmd === "unsub") unsubscribers[rest[0]]();
+          else if (cmd === "emit") log.push(`emit ${rest[0]} -> ${bus.emit(...rest)}`);
+          else if (cmd === "on-self-off") {
+            const [event, id] = rest;
+            const self = (...args) => {
+              log.push(`${id}(${args.join(",")})`);
+              bus.off(event, self);
+            };
+            bus.on(event, self);
+          }
+        }
+        return log;
+      }
+    solution: |
+      class Emitter {
+        constructor() {
+          this.listeners = new Map(); // event -> [{ handler, once }]
+        }
+
+        on(event, handler) {
+          const entry = { handler, once: false };
+          this.add(event, entry);
+          return () => this.remove(event, (e) => e === entry);
+        }
+
+        once(event, handler) {
+          this.add(event, { handler, once: true });
+        }
+
+        off(event, handler) {
+          this.remove(event, (e) => e.handler === handler);
+        }
+
+        emit(event, ...args) {
+          const snapshot = [...(this.listeners.get(event) || [])];
+          for (const entry of snapshot) {
+            if (entry.once) this.remove(event, (e) => e === entry);
+            entry.handler(...args);
+          }
+          return snapshot.length;
+        }
+
+        add(event, entry) {
+          if (!this.listeners.has(event)) this.listeners.set(event, []);
+          this.listeners.get(event).push(entry);
+        }
+
+        remove(event, shouldRemove) {
+          const list = this.listeners.get(event);
+          if (!list) return;
+          const kept = list.filter((e) => !shouldRemove(e));
+          if (kept.length) this.listeners.set(event, kept);
+          else this.listeners.delete(event);
+        }
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      function replay(script) {
+        const bus = new Emitter();
+        const log = [];
+        const handlers = {};
+        const unsubscribers = {};
+        const handlerFor = (id) => {
+          if (!handlers[id]) handlers[id] = (...args) => log.push(`${id}(${args.join(",")})`);
+          return handlers[id];
+        };
+        for (const [cmd, ...rest] of script) {
+          if (cmd === "on") unsubscribers[rest[1]] = bus.on(rest[0], handlerFor(rest[1]));
+          else if (cmd === "once") bus.once(rest[0], handlerFor(rest[1]));
+          else if (cmd === "off") bus.off(rest[0], handlerFor(rest[1]));
+          else if (cmd === "unsub") unsubscribers[rest[0]]();
+          else if (cmd === "emit") log.push(`emit ${rest[0]} -> ${bus.emit(...rest)}`);
+          else if (cmd === "on-self-off") {
+            const [event, id] = rest;
+            const self = (...args) => {
+              log.push(`${id}(${args.join(",")})`);
+              bus.off(event, self);
+            };
+            bus.on(event, self);
+          }
+        }
+        return log;
+      }
+    hints:
+      - "Какая структура подойдёт, чтобы по имени события быстро найти упорядоченный список подписок?"
+      - "Храните Map «событие → массив записей { handler, once }». Функция отписки из on может запомнить свою запись в замыкании и удалять именно её, а off удаляет все записи с тем же handler."
+      - "В emit сначала скопируйте массив ([...list]) и идите по копии: так самоотписка обработчика не сдвинет индексы. Запись с once удаляйте из настоящего списка до вызова обработчика, а вернуть нужно длину копии."
+    spec:
+      function: replay
+    tests:
+      - args: [[["on", "save", "a"], ["on", "save", "b"], ["emit", "save", 1, 2], ["emit", "load"]]]
+        expected: ["a(1,2)", "b(1,2)", "emit save -> 2", "emit load -> 0"]
+      - args: [[["once", "tick", "t"], ["emit", "tick", "x"], ["emit", "tick", "y"]]]
+        expected: ["t(x)", "emit tick -> 1", "emit tick -> 0"]
+      - args: [[["on", "msg", "a"], ["on", "msg", "b"], ["off", "msg", "a"], ["emit", "msg", "hi"]]]
+        expected: ["b(hi)", "emit msg -> 1"]
+      - name: Функция отписки
+        args: [[["on", "e", "a"], ["on", "e", "b"], ["unsub", "a"], ["emit", "e"]]]
+        expected: ["b()", "emit e -> 1"]
+        hidden: true
+      - name: Отписка во время emit
+        args: [[["on-self-off", "e", "a"], ["on", "e", "b"], ["emit", "e", 1], ["emit", "e", 2]]]
+        expected: ["a(1)", "b(1)", "emit e -> 2", "b(2)", "emit e -> 1"]
+        hidden: true
+      - name: Двойная подписка
+        args: [[["on", "e", "a"], ["on", "e", "a"], ["emit", "e"], ["off", "e", "a"], ["emit", "e"]]]
+        expected: ["a()", "a()", "emit e -> 2", "emit e -> 0"]
+        hidden: true
+      - name: События независимы
+        args: [[["on", "x", "a"], ["off", "y", "a"], ["once", "y", "b"], ["emit", "x", 0], ["emit", "y"]]]
+        expected: ["a(0)", "emit x -> 1", "b()", "emit y -> 1"]
+        hidden: true
+
+  - slug: async-retry
+    title: Повтор при сбое сети
+    language: javascript
+    difficulty: medium
+    category: javascript
+    interview: false
+    minutes: 20
+    tags: [промисы, async/await, обработка ошибок]
+    statement: |
+      Мобильное приложение отправляет заказы через нестабильную сеть. Нужна функция
+      `retry(task, attempts)`, которая вызывает асинхронную операцию повторно при сбое.
+
+      * `task` — функция без аргументов, возвращающая промис. Она может и **выбросить ошибку
+        синхронно**, не вернув промис, — это тоже сбой.
+      * `retry` возвращает промис: он выполняется результатом первой успешной попытки.
+        После успеха `task` больше не вызывается.
+      * Если все `attempts` попыток неудачны — промис отклоняется **ошибкой последней попытки**.
+      * Если `attempts` меньше 1, `task` не вызывается вовсе, а промис отклоняется ошибкой
+        `new Error("attempts must be at least 1")`.
+
+      Проверка вызывает функцию `simulate` из заготовки — не меняйте её. Она подставляет
+      поддельную операцию: каждый вызов берёт следующий исход из списка (`"ok:значение"` —
+      успех, `"sync:текст"` — синхронная ошибка, любой другой текст — отклонённый промис)
+      и возвращает итог и число вызовов.
+
+      **Пример**
+
+      ```js
+      await simulate(["timeout", "timeout", "ok:done"], 3);
+      // { ok: true, value: "done", calls: 3 }
+      ```
+    starter: |
+      async function retry(task, attempts) {
+        // ваш код
+        return task();
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      async function simulate(outcomes, attempts) {
+        let calls = 0;
+        const task = () => {
+          const outcome = outcomes[calls];
+          calls += 1;
+          if (outcome === undefined) return Promise.reject(new Error("no more outcomes"));
+          if (outcome.startsWith("ok:")) return Promise.resolve(outcome.slice(3));
+          if (outcome.startsWith("sync:")) throw new Error(outcome.slice(5));
+          return Promise.reject(new Error(outcome));
+        };
+        try {
+          const value = await retry(task, attempts);
+          return { ok: true, value, calls };
+        } catch (e) {
+          return { ok: false, error: e instanceof Error ? e.message : String(e), calls };
+        }
+      }
+    solution: |
+      async function retry(task, attempts) {
+        if (!(attempts >= 1)) throw new Error("attempts must be at least 1");
+        let lastError;
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+          try {
+            return await task();
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        throw lastError;
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      async function simulate(outcomes, attempts) {
+        let calls = 0;
+        const task = () => {
+          const outcome = outcomes[calls];
+          calls += 1;
+          if (outcome === undefined) return Promise.reject(new Error("no more outcomes"));
+          if (outcome.startsWith("ok:")) return Promise.resolve(outcome.slice(3));
+          if (outcome.startsWith("sync:")) throw new Error(outcome.slice(5));
+          return Promise.reject(new Error(outcome));
+        };
+        try {
+          const value = await retry(task, attempts);
+          return { ok: true, value, calls };
+        } catch (e) {
+          return { ok: false, error: e instanceof Error ? e.message : String(e), calls };
+        }
+      }
+    hints:
+      - "Как в async-функции поймать и синхронную ошибку, и отклонённый промис одним и тем же способом?"
+      - "Внутри цикла по попыткам пишите return await task() в блоке try — await превращает отклонение в исключение, а try ловит и его, и синхронный throw."
+      - "Запоминайте ошибку в catch и после цикла выбросьте последнюю. Проверку attempts < 1 сделайте до цикла. Без await внутри try отклонённый промис проскочит мимо catch."
+    spec:
+      function: simulate
+    tests:
+      - {args: [["ok:42"], 3], expected: {ok: true, value: "42", calls: 1}}
+      - {args: [["timeout", "timeout", "ok:done"], 3], expected: {ok: true, value: "done", calls: 3}}
+      - {args: [["e1", "e2", "e3"], 3], expected: {ok: false, error: "e3", calls: 3}}
+      - {name: Одна попытка, args: [["e1", "ok:x"], 1], expected: {ok: false, error: "e1", calls: 1}, hidden: true}
+      - {name: Ноль попыток, args: [["ok:x"], 0], expected: {ok: false, error: "attempts must be at least 1", calls: 0}, hidden: true}
+      - {name: Остановка после успеха, args: [["e1", "ok:late", "ok:extra"], 5], expected: {ok: true, value: "late", calls: 2}, hidden: true}
+      - {name: Синхронная ошибка, args: [["sync:boom", "ok:fine"], 2], expected: {ok: true, value: "fine", calls: 2}, hidden: true}
+
+  - slug: promise-pool
+    title: Не больше N загрузок сразу
+    language: javascript
+    difficulty: hard
+    category: javascript
+    interview: true
+    minutes: 40
+    tags: [промисы, асинхронность, конкурентность]
+    statement: |
+      Фотохостинг загружает альбом на сервер, который принимает не больше `limit`
+      одновременных запросов. Напишите функцию `runLimited(tasks, limit)`:
+
+      * `tasks` — массив функций без аргументов, каждая запускает загрузку и возвращает промис;
+      * одновременно выполняется **не больше `limit`** задач, а свободный «слот» сразу
+        занимает следующая по порядку задача — пока задачи есть, работают ровно `limit`
+        штук (или все оставшиеся, если их меньше);
+      * функция возвращает промис с массивом результатов **в порядке задач**, а не в порядке
+        завершения;
+      * если какая-то задача отклонилась, промис `runLimited` отклоняется этой ошибкой;
+      * для пустого массива результат — `[]`; `limit ≥ 1`.
+
+      Проверка вызывает функцию `trackPool` из заготовки — не меняйте её. Она создаёт задачи
+      с разной длительностью (на таймерах), считает пиковое число одновременно работающих
+      задач и возвращает `{ results, peak }` или `{ error }`. Каждая задача возвращает своё
+      число, умноженное на 2; `null` в списке означает задачу, которая завершится ошибкой.
+
+      **Пример**
+
+      ```js
+      await trackPool([1, 2, 3, 4, 5], 2);
+      // { results: [2, 4, 6, 8, 10], peak: 2 }
+      ```
+
+      `Promise.all(tasks.map((t) => t()))` запустит всё сразу (peak будет 5), а запуск строго
+      по одной задаче даст peak 1 — оба варианта не подходят.
+    starter: |
+      async function runLimited(tasks, limit) {
+        // ваш код
+        return [];
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      async function trackPool(values, limit) {
+        let active = 0;
+        let peak = 0;
+        const tasks = values.map((value, i) => () =>
+          new Promise((resolve, reject) => {
+            active += 1;
+            peak = Math.max(peak, active);
+            setTimeout(() => {
+              active -= 1;
+              if (value === null) reject(new Error(`task ${i} failed`));
+              else resolve(value * 2);
+            }, (i * 7) % 5);
+          }));
+        try {
+          const results = await runLimited(tasks, limit);
+          return { results, peak };
+        } catch (e) {
+          return { error: e instanceof Error ? e.message : String(e) };
+        }
+      }
+    solution: |
+      async function runLimited(tasks, limit) {
+        const results = new Array(tasks.length);
+        let next = 0;
+
+        async function worker() {
+          while (next < tasks.length) {
+            const index = next;
+            next += 1;
+            results[index] = await tasks[index]();
+          }
+        }
+
+        const workers = [];
+        for (let k = 0; k < Math.min(limit, tasks.length); k++) workers.push(worker());
+        await Promise.all(workers);
+        return results;
+      }
+
+      // Эту функцию вызывает проверка. Не меняйте её.
+      async function trackPool(values, limit) {
+        let active = 0;
+        let peak = 0;
+        const tasks = values.map((value, i) => () =>
+          new Promise((resolve, reject) => {
+            active += 1;
+            peak = Math.max(peak, active);
+            setTimeout(() => {
+              active -= 1;
+              if (value === null) reject(new Error(`task ${i} failed`));
+              else resolve(value * 2);
+            }, (i * 7) % 5);
+          }));
+        try {
+          const results = await runLimited(tasks, limit);
+          return { results, peak };
+        } catch (e) {
+          return { error: e instanceof Error ? e.message : String(e) };
+        }
+      }
+    hints:
+      - "Представьте limit кассиров и очередь покупателей. Что делает кассир, когда освободился?"
+      - "Запустите limit «работников» — async-функций, каждая в цикле берёт следующий индекс из общего счётчика и ждёт свою задачу. Счётчик общий, поэтому задачи не повторяются."
+      - "Результат записывайте в results[index], а не через push — так сохранится порядок. Дождитесь всех работников через Promise.all: если задача отклонится, Promise.all отклонится той же ошибкой."
+    spec:
+      function: trackPool
+      time_limit_ms: 3000
+    tests:
+      - {args: [[1, 2, 3, 4, 5], 2], expected: {results: [2, 4, 6, 8, 10], peak: 2}}
+      - {args: [[10, 20], 5], expected: {results: [20, 40], peak: 2}}
+      - {args: [[], 3], expected: {results: [], peak: 0}}
+      - {name: По одной, args: [[1, 2, 3], 1], expected: {results: [2, 4, 6], peak: 1}, hidden: true}
+      - {name: Ошибка задачи, args: [[1, null, 3], 2], expected: {error: "task 1 failed"}, hidden: true}
+      - name: Большой альбом
+        args_expr: "[list(range(2000)), 50]"
+        expected_expr: "{'results': [i * 2 for i in range(2000)], 'peak': 50}"
+        hidden: true

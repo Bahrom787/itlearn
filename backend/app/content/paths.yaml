@@ -1,0 +1,17 @@
+paths:
+  - slug: frontend
+    title: Frontend-разработчик
+    description: Вёрстка, JavaScript, TypeScript и React — от первой страницы до интерактивного интерфейса.
+    courses: [html-basics, css-basics, javascript-basics, git-basics, typescript-basics, react-basics]
+  - slug: backend-python
+    title: Backend на Python
+    description: Python, базы данных, Git и алгоритмы — основа серверной разработки.
+    courses: [python-basics, git-basics, sql-basics, algorithms]
+  - slug: fullstack
+    title: Fullstack-разработчик
+    description: Полный путь от вёрстки до баз данных и алгоритмов.
+    courses: [html-basics, css-basics, javascript-basics, git-basics, python-basics, sql-basics, typescript-basics, react-basics, algorithms]
+  - slug: interview
+    title: Подготовка к собеседованию
+    description: Алгоритмы, структуры данных и SQL — то, что спрашивают на технических интервью.
+    courses: [python-basics, algorithms, sql-basics]

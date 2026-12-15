@@ -1,0 +1,30 @@
+slug: py-test
+title: Тестовый Python
+short: Короткий курс для автотестов
+language: python
+order: 10
+modules:
+  - title: Основы
+    lessons:
+      - slug: hello
+        title: Привет
+        theory: "Функция print выводит текст на экран. Это первый урок."
+        quiz:
+          - question: Что делает print?
+            options: [Выводит текст, Удаляет файл]
+            answer: 0
+            explanation: print печатает.
+      - slug: add
+        title: Сложение
+        theory: "Оператор + складывает два числа, а return возвращает результат."
+        task:
+          title: Сложите два числа
+          language: python
+          statement: Напишите функцию add(a, b), которая возвращает сумму.
+          starter: "def add(a, b):\n    pass\n"
+          solution: "def add(a, b):\n    return a + b\n"
+          hints: [Используйте оператор +, "Не забудьте return"]
+          spec: {function: add}
+          tests:
+            - {args: [1, 2], expected: 3}
+            - {args: [-5, 0], expected: -5, hidden: true}

@@ -1,0 +1,2572 @@
+slug: react-basics
+title: React с нуля
+short: JSX, компоненты, props, состояние, формы, эффекты, useReducer и свои хуки
+description: |
+  Курс для тех, кто уже знает JavaScript, HTML и CSS и хочет собирать интерфейсы из компонентов.
+  Мы разберём, как React превращает данные в разметку, как хранить и менять состояние, работать
+  с формами и событиями, когда нужен `useEffect`, а когда без него лучше обойтись.
+
+  Практика устроена так: вы пишете компонент, проверяющая система отрисовывает его, нажимает
+  кнопки, вводит текст в поля и смотрит, что получилось на странице. Поэтому в условиях задач
+  всегда указаны классы и теги, которые ищет проверка, — придерживайтесь их.
+language: react
+level: intermediate
+color: "#0ea5e9"
+icon: react
+order: 50
+prerequisites: [javascript-basics, html-basics, css-basics]
+tags: [react, frontend, компоненты]
+outcomes:
+  - Описывать интерфейс в JSX и разбивать его на компоненты с props
+  - Хранить состояние через useState и useReducer и обновлять его без мутаций
+  - Делать управляемые формы и обрабатывать события
+  - Понимать, когда нужен useEffect, а когда значение можно просто вычислить
+  - Выносить повторяющуюся логику в собственные хуки и собирать компоненты через children
+modules:
+  - title: JSX и компоненты
+    description: Как описывать разметку в JSX, передавать данные через props, выводить списки и условия.
+    lessons:
+      - slug: jsx
+        title: "JSX: разметка внутри JavaScript"
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Компонент — это функция, которая возвращает разметку
+
+          React-приложение собирается из компонентов. Компонент — обычная функция JavaScript,
+          имя которой начинается с заглавной буквы. Она возвращает описание того, что нужно
+          показать на экране:
+
+          ```jsx
+          export function Welcome() {
+            const user = "Ада";
+            return (
+              <section className="welcome">
+                <h1>Привет, {user}!</h1>
+                <p>Сегодня {new Date().getFullYear()} год.</p>
+              </section>
+            );
+          }
+          ```
+
+          Запись, похожая на HTML внутри JavaScript, называется JSX. Сборщик превращает каждый
+          тег в вызов функции, которая создаёт объект-описание элемента. Браузер JSX не понимает,
+          поэтому код всегда проходит через компиляцию — в проектах этим занимаются Vite, esbuild
+          или похожие инструменты.
+
+          ## Фигурные скобки
+
+          Внутри `{}` можно написать любое **выражение** JavaScript: переменную, арифметику,
+          вызов функции, тернарный оператор. Результат будет вставлен в разметку. Инструкции
+          (`if`, `for`, объявление переменных) внутри скобок писать нельзя — только выражения.
+
+          Фигурные скобки работают и в атрибутах: `<img src={avatarUrl} alt={name} />`.
+
+          ## Чем JSX отличается от HTML
+
+          * Вместо `class` пишут `className`, вместо `for` у `<label>` — `htmlFor`.
+          * Атрибуты в стиле camelCase: `onClick`, `tabIndex`.
+          * Стили передаются объектом: `style={{ fontSize: 18 }}` — внешние скобки для выражения,
+            внутренние — сам объект.
+          * Каждый тег нужно закрыть: `<br />`, `<input />`.
+          * Компонент возвращает **один** корневой элемент. Если обёртка не нужна, используйте
+            фрагмент `<>...</>`.
+
+          Комментарий внутри разметки пишется так: `{/* текст */}`.
+
+          ## Данные из props
+
+          Компонент может получать данные снаружи — через объект `props`. Его сразу
+          деструктурируют в параметрах: `function Price({ amount })`. Подробно props разберём в
+          следующем уроке, а в задаче этого урока значение просто приходит в параметр.
+
+          ## Типичная ошибка
+
+          Вернуть два соседних элемента без обёртки:
+
+          ```jsx
+          function Header() {
+            return (
+              <h1>Заголовок</h1>
+              <p>Подзаголовок</p>   // ошибка компиляции
+            );
+          }
+          ```
+
+          Функция может вернуть только одно значение, поэтому соседние теги нужно обернуть в
+          `<div>` или во фрагмент `<>...</>`. Вторая частая ошибка — написать `class` вместо
+          `className`: в консоли появится предупреждение, а стили могут не примениться.
+        quiz:
+          - question: Как правильно задать CSS-класс элементу в JSX?
+            options: ["cssClass=\"card\"", "class=\"card\"", "className=\"card\""]
+            answer: 2
+            explanation: class — зарезервированное слово JavaScript, поэтому в JSX используется className.
+          - question: Что можно написать внутри фигурных скобок в JSX?
+            options: ["Только имя переменной", "Инструкции if и for", "Любое выражение JavaScript"]
+            answer: 2
+            explanation: В скобках допустимо любое выражение — переменная, вызов функции, тернарный оператор. Инструкции не допускаются.
+          - question: Как вернуть из компонента два соседних элемента без лишнего div?
+            options: ["Через массив строк", "Обернуть их во фрагмент <>...</>", "Никак, это невозможно"]
+            answer: 1
+            explanation: Фрагмент группирует элементы, не добавляя лишний узел в DOM.
+        task:
+          title: Термометр
+          language: react
+          difficulty: easy
+          minutes: 12
+          statement: |
+            Напишите компонент `Temperature`, который получает температуру в градусах Цельсия
+            (`celsius`) и показывает её же в градусах Фаренгейта.
+
+            Формула: `F = C × 9 / 5 + 32`, результат округлите через `Math.round`.
+
+            Ожидаемая разметка для `celsius = 20`:
+
+            ```html
+            <div class="temperature">
+              <p class="celsius">20 °C</p>
+              <p class="fahrenheit">68 °F</p>
+            </div>
+            ```
+
+            Между числом и знаком градуса — пробел. Если температура ниже нуля, у корневого `div`
+            должно быть два класса: `temperature cold`.
+          starter: |
+            export function Temperature({ celsius }) {
+              return (
+                <div className="temperature">
+                  {/* выведите градусы Цельсия и Фаренгейта */}
+                </div>
+              );
+            }
+          solution: |
+            export function Temperature({ celsius }) {
+              const fahrenheit = Math.round((celsius * 9) / 5 + 32);
+              return (
+                <div className={celsius < 0 ? "temperature cold" : "temperature"}>
+                  <p className="celsius">{celsius} °C</p>
+                  <p className="fahrenheit">{fahrenheit} °F</p>
+                </div>
+              );
+            }
+          hints:
+            - Где удобнее посчитать градусы Фаренгейта — прямо в разметке или в отдельной константе перед return?
+            - "Вычислите `fahrenheit` до `return`, а в JSX вставьте обе величины через фигурные скобки."
+            - "Для класса используйте тернарный оператор в атрибуте: `className={условие ? \"...\" : \"...\"}`."
+          tags: [jsx]
+          spec: {mode: render, component: Temperature}
+          tests:
+            - name: Двадцать градусов
+              props: {celsius: 20}
+              checks:
+                - {selector: ".celsius", text: "20 °C", message: "Градусы Цельсия выводятся в формате «20 °C»"}
+                - {selector: ".fahrenheit", text: "68 °F", message: "20 °C — это 68 °F"}
+            - name: Ноль
+              props: {celsius: 0}
+              checks:
+                - {selector: ".fahrenheit", text: "32 °F", message: "0 °C — это 32 °F"}
+                - {selector: ".cold", exists: false, message: "При нуле градусов класса cold нет"}
+            - name: Сильный мороз
+              props: {celsius: -40}
+              checks:
+                - {selector: ".fahrenheit", text: "-40 °F", message: "-40 °C — это -40 °F"}
+                - {selector: "div.temperature", has_class: cold, message: "При отрицательной температуре у div есть класс cold"}
+            - name: Кипение
+              props: {celsius: 100}
+              checks:
+                - {selector: ".fahrenheit", text: "212 °F", message: "100 °C — это 212 °F"}
+            - name: Округление
+              hidden: true
+              props: {celsius: 37}
+              checks:
+                - {selector: ".fahrenheit", text: "99 °F", message: "98.6 округляется до 99"}
+            - name: Чуть ниже нуля
+              hidden: true
+              props: {celsius: -1}
+              checks:
+                - {selector: "div.temperature", has_class: cold, message: "-1 °C — это уже мороз"}
+                - {selector: ".fahrenheit", text: "30 °F", message: "-1 °C — это 30 °F после округления"}
+
+      - slug: components-props
+        title: Компоненты и props
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Props — входные данные компонента
+
+          Компонент можно использовать много раз с разными данными. Данные передаются так же,
+          как атрибуты в HTML, а внутри компонента приходят одним объектом — `props`:
+
+          ```jsx
+          function Avatar({ name, size = 48 }) {
+            return <img className="avatar" alt={name} width={size} height={size} />;
+          }
+
+          export function Comment({ author, text, likes }) {
+            return (
+              <article className="comment">
+                <Avatar name={author} />
+                <b>{author}</b>
+                <p>{text}</p>
+                <span>{likes} ❤</span>
+              </article>
+            );
+          }
+
+          // использование: <Comment author="Ада" text="Отличный урок!" likes={3} />
+          ```
+
+          Строки передают в кавычках, а всё остальное — числа, булевы значения, массивы,
+          объекты и функции — в фигурных скобках: `likes={3}`, `isNew={true}`. Запись
+          `<Badge isNew />` без значения означает `isNew={true}`.
+
+          ## Деструктуризация и значения по умолчанию
+
+          Вместо `props.author` удобнее сразу разобрать объект в параметрах:
+          `function Avatar({ name, size = 48 })`. Значение после `=` используется, если такой
+          prop не передали.
+
+          ## Компоненты из компонентов
+
+          Компоненты вкладываются друг в друга так же, как HTML-теги. `Comment` использует
+          `Avatar`, `Avatar` ничего не знает о комментариях — он просто рисует картинку. Такое
+          разделение позволяет переиспользовать маленькие части в разных местах.
+
+          Хорошее правило: если кусок разметки повторяется или у него есть понятное имя
+          («карточка товара», «кнопка лайка»), его стоит выделить в компонент.
+
+          ## Поток данных сверху вниз
+
+          Данные в React текут в одну сторону: от родителя к дочернему компоненту. Дочерний
+          компонент получает props, но не может их изменить. Если нужно что-то поменять,
+          изменения происходят у владельца данных — об этом в уроках про состояние.
+
+          ## Типичная ошибка
+
+          Изменять props внутри компонента:
+
+          ```jsx
+          function Price({ amount }) {
+            amount = amount * 0.9;        // так делать нельзя
+            return <span>{amount}</span>;
+          }
+          ```
+
+          Props принадлежат родителю. Если нужно производное значение, создайте новую
+          переменную: `const discounted = amount * 0.9;`. Вторая частая ошибка — передать число
+          строкой: `likes="3"` даст строку, и `likes + 1` превратится в `"31"`.
+        quiz:
+          - question: Как передать в компонент число 5 через prop count?
+            options: ["count={5}", "count=5", "count=\"5\""]
+            answer: 0
+            explanation: Нестроковые значения передаются в фигурных скобках, иначе придёт строка.
+          - question: Может ли компонент изменить полученные props?
+            options: ["Только если они объекты", "Да, это обычные переменные", "Нет, props только для чтения"]
+            answer: 2
+            explanation: Props принадлежат родителю; компонент должен считать их неизменяемыми.
+          - question: Что получит компонент <Badge isNew /> в prop isNew?
+            options: ["undefined", "\"isNew\"", "true"]
+            answer: 2
+            explanation: Атрибут без значения в JSX означает true.
+        task:
+          title: Карточка пользователя
+          language: react
+          difficulty: easy
+          minutes: 15
+          statement: |
+            Напишите два компонента.
+
+            **`StatusBadge({ online })`** возвращает
+            `<span class="status online">в сети</span>`, если `online` истинно, и
+            `<span class="status offline">не в сети</span>` в остальных случаях.
+
+            **`UserCard({ name, role, online })`** возвращает:
+
+            ```html
+            <article class="user-card">
+              <h2 class="name">Ада</h2>
+              <p class="role">Админ</p>
+              <!-- здесь StatusBadge -->
+            </article>
+            ```
+
+            Если `role` не передан, показывайте `Гость`. Если не передан `online`, пользователь
+            не в сети. Проверка отрисовывает `UserCard`.
+          starter: |
+            export function StatusBadge({ online }) {
+              return null;
+            }
+
+            export function UserCard({ name, role, online }) {
+              return (
+                <article className="user-card">
+                  <h2 className="name">{name}</h2>
+                </article>
+              );
+            }
+          solution: |
+            export function StatusBadge({ online }) {
+              return online
+                ? <span className="status online">в сети</span>
+                : <span className="status offline">не в сети</span>;
+            }
+
+            export function UserCard({ name, role = "Гость", online = false }) {
+              return (
+                <article className="user-card">
+                  <h2 className="name">{name}</h2>
+                  <p className="role">{role}</p>
+                  <StatusBadge online={online} />
+                </article>
+              );
+            }
+          hints:
+            - Где задать значения «Гость» и «не в сети» по умолчанию, чтобы не писать лишних условий?
+            - "Укажите значения по умолчанию прямо в деструктуризации параметров: `{ role = \"Гость\" }`."
+            - "В `StatusBadge` верните один из двух `span` через тернарный оператор, а в `UserCard` вставьте `<StatusBadge online={online} />` последним элементом."
+          tags: [props, компоненты]
+          spec: {mode: render, component: UserCard}
+          tests:
+            - name: Администратор в сети
+              props: {name: "Ада", role: "Админ", online: true}
+              checks:
+                - {selector: ".name", text: "Ада", message: "Имя выводится в h2.name"}
+                - {selector: ".role", text: "Админ", message: "Роль выводится в p.role"}
+                - {selector: ".status", has_class: online, message: "У статуса онлайн-пользователя класс online"}
+                - {selector: ".status", text: "в сети", message: "Текст статуса — «в сети»"}
+            - name: Значения по умолчанию
+              props: {name: "Борис"}
+              checks:
+                - {selector: ".role", text: "Гость", message: "Без role показывается «Гость»"}
+                - {selector: ".status", has_class: offline, message: "Без online пользователь не в сети"}
+            - name: Один бейдж
+              props: {name: "Вика", role: "Автор", online: true}
+              checks:
+                - {selector: ".user-card .status", count: 1, message: "В карточке ровно один StatusBadge"}
+            - name: Явно не в сети
+              hidden: true
+              props: {name: "Глеб", role: "Автор", online: false}
+              checks:
+                - {selector: ".status", text: "не в сети", message: "При online=false текст «не в сети»"}
+                - {selector: ".online", exists: false, message: "Класса online нет"}
+
+      - slug: lists-keys
+        title: Списки и ключи
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Массив данных → массив элементов
+
+          Чтобы вывести список, массив данных превращают в массив JSX-элементов методом `map`:
+
+          ```jsx
+          export function Contacts({ people }) {
+            return (
+              <ul className="contacts">
+                {people.map((person) => (
+                  <li key={person.id}>
+                    {person.name}: {person.phone}
+                  </li>
+                ))}
+              </ul>
+            );
+          }
+          ```
+
+          React умеет отрисовывать массивы элементов, поэтому результат `map` можно вставить
+          прямо в фигурные скобки.
+
+          ## Зачем нужен key
+
+          Когда список меняется, React сравнивает старые и новые элементы. Ключ `key` говорит ему,
+          какой элемент какому соответствует. Если ключи стабильны, React переставит, добавит или
+          удалит только нужные узлы и сохранит состояние остальных — например, текст, введённый в
+          поле внутри строки.
+
+          Ключ должен быть **уникальным среди соседей** и **не меняться** между рендерами.
+          Лучший кандидат — `id` из данных. Ключ указывают у самого внешнего элемента, который
+          возвращает `map`, а не где-то внутри него.
+
+          ## Почему индекс — плохой ключ
+
+          `key={index}` работает, пока список только дописывается в конец. Но если элемент
+          удалить из начала или отсортировать список, индексы сдвинутся, и React перепутает
+          строки: состояние одной строки «переедет» к другой. Используйте индекс только для
+          статичных списков, которые никогда не меняются.
+
+          ## Фильтрация перед выводом
+
+          Цепочка `filter` → `map` — частый приём:
+
+          ```jsx
+          const visible = tasks.filter((task) => !task.archived);
+          return <ul>{visible.map((task) => <li key={task.id}>{task.title}</li>)}</ul>;
+          ```
+
+          Если после фильтрации массив пуст, хорошо показать понятное сообщение вместо пустого
+          `<ul>`.
+
+          ## Типичная ошибка
+
+          Фигурные скобки в стрелочной функции без `return`:
+
+          ```jsx
+          {items.map((item) => {
+            <li key={item.id}>{item.title}</li>;   // ничего не вернётся
+          })}
+          ```
+
+          С фигурными скобками тело функции — блок кода, и без `return` функция возвращает
+          `undefined`. Либо используйте круглые скобки `(item) => (<li>...</li>)`, либо явно
+          пишите `return`. React не покажет ошибку — список просто окажется пустым.
+        quiz:
+          - question: Какой ключ лучше всего подходит для элементов списка задач?
+            options: ["Индекс в массиве", "id задачи из данных", "Math.random()"]
+            answer: 1
+            explanation: id стабилен и уникален. Случайное число меняется на каждом рендере, индекс сдвигается при удалении.
+          - question: Где указывают key?
+            options:
+              - У самого внешнего элемента, который возвращает map
+              - У тега ul
+              - У любого вложенного тега внутри li
+            answer: 0
+            explanation: React сравнивает элементы массива, поэтому ключ нужен именно элементам, которые возвращает map.
+          - question: Что вернёт items.map((x) => { <li>{x}</li> })?
+            options: ["Ошибку компиляции", "Массив li", "Массив undefined"]
+            answer: 2
+            explanation: Фигурные скобки делают тело блоком, а без return функция возвращает undefined.
+        task:
+          title: Список покупок
+          language: react
+          difficulty: easy
+          minutes: 15
+          statement: |
+            Напишите компонент `ShoppingList({ items })`. Каждый элемент массива — объект
+            `{ id, title, qty }`.
+
+            * Товары с `qty`, равным 0, не показываются.
+            * Каждый показанный товар — `<li>` внутри `<ul class="shopping-list">` в формате
+              `Хлеб — 2 шт.` (между частями длинное тире `—` с пробелами).
+            * После списка — `<p class="total">Позиций: N</p>`, где N — число показанных товаров.
+            * Если показывать нечего, компонент возвращает только `<p class="empty">Список пуст</p>`
+              (без `ul` и без `p.total`).
+
+            Не забудьте `key` для элементов списка.
+          starter: |
+            export function ShoppingList({ items }) {
+              return (
+                <div>
+                  <ul className="shopping-list">
+                    {/* выведите товары */}
+                  </ul>
+                </div>
+              );
+            }
+          solution: |
+            export function ShoppingList({ items = [] }) {
+              const visible = items.filter((item) => item.qty > 0);
+              if (visible.length === 0) {
+                return <p className="empty">Список пуст</p>;
+              }
+              return (
+                <div>
+                  <ul className="shopping-list">
+                    {visible.map((item) => (
+                      <li key={item.id}>
+                        {item.title} — {item.qty} шт.
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="total">Позиций: {visible.length}</p>
+                </div>
+              );
+            }
+          hints:
+            - В каком порядке удобнее действовать — сначала убрать лишние товары или сразу рисовать?
+            - "Сначала получите массив `visible` через `filter`, и уже по нему решайте: показывать пустое сообщение или список."
+            - "Для списка используйте `visible.map((item) => <li key={item.id}>...</li>)`, а длину `visible.length` выведите в `p.total`."
+          tags: [списки, key]
+          spec: {mode: render, component: ShoppingList}
+          tests:
+            - name: Три товара
+              props:
+                items: [{id: 1, title: "Хлеб", qty: 1}, {id: 2, title: "Молоко", qty: 2}, {id: 3, title: "Яблоки", qty: 6}]
+              checks:
+                - {selector: "ul.shopping-list li", count: 3, message: "В списке три li"}
+                - {selector: "li", text: "Хлеб — 1 шт.", message: "Формат строки: «Хлеб — 1 шт.»"}
+                - {selector: "li:nth-of-type(3)", text: "Яблоки — 6 шт.", message: "Порядок товаров сохраняется"}
+                - {selector: ".total", text: "Позиций: 3", message: "Итог: «Позиций: 3»"}
+            - name: Пустой список
+              props: {items: []}
+              checks:
+                - {selector: ".empty", text: "Список пуст", message: "Для пустого списка показывается «Список пуст»"}
+                - {selector: "ul", exists: false, message: "Пустой ul не выводится"}
+            - name: Один товар
+              props:
+                items: [{id: 7, title: "Сыр", qty: 2}]
+              checks:
+                - {selector: "li", count: 1, message: "Один товар — один li"}
+                - {selector: ".empty", exists: false, message: "Сообщение о пустом списке не показывается"}
+            - name: Товары с нулевым количеством
+              hidden: true
+              props:
+                items: [{id: 1, title: "Соль", qty: 0}, {id: 2, title: "Сахар", qty: 1}, {id: 3, title: "Мука", qty: 0}]
+              checks:
+                - {selector: "li", count: 1, message: "Товары с qty 0 скрыты"}
+                - {selector: ".total", text: "Позиций: 1", message: "Скрытые товары не считаются"}
+            - name: Все товары закончились
+              hidden: true
+              props:
+                items: [{id: 1, title: "Соль", qty: 0}]
+              checks:
+                - {selector: ".empty", exists: true, message: "Если все товары скрыты, список считается пустым"}
+                - {selector: ".total", exists: false, message: "Итог для пустого списка не выводится"}
+
+      - slug: conditional-rendering
+        title: Условный рендеринг
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Разные способы показать или скрыть
+
+          Внутри JSX нельзя написать `if`, но условия можно выразить по-другому.
+
+          **Ранний `return`** — когда в зависимости от условия компонент выглядит совсем
+          по-разному:
+
+          ```jsx
+          export function Order({ status }) {
+            if (status === "cancelled") {
+              return <p className="order cancelled">Заказ отменён</p>;
+            }
+            return <p className="order">Заказ в пути</p>;
+          }
+          ```
+
+          **Тернарный оператор** — когда нужно выбрать одно из двух прямо в разметке:
+
+          ```jsx
+          <button>{isFollowing ? "Отписаться" : "Подписаться"}</button>
+          ```
+
+          **Оператор `&&`** — когда элемент нужно либо показать, либо не показывать вовсе:
+
+          ```jsx
+          {hasDiscount && <span className="sale">Скидка!</span>}
+          ```
+
+          Если левая часть ложна, React ничего не отрисует.
+
+          ## null — «ничего не показывать»
+
+          Компонент может вернуть `null`, и тогда на странице от него ничего не останется. Так
+          удобно прятать компонент целиком, например баннер, который пользователь закрыл.
+          Значения `null`, `undefined`, `true` и `false` React вообще не выводит.
+
+          ## Переменная для сложных случаев
+
+          Если вариантов больше двух, вложенные тернарные операторы читаются плохо. Удобнее
+          подготовить значение до `return`:
+
+          ```jsx
+          let label;
+          if (score >= 90) label = "отлично";
+          else if (score >= 60) label = "хорошо";
+          else label = "попробуйте ещё";
+          return <p className="result">{label}</p>;
+          ```
+
+          ## Не отрисовать или спрятать
+
+          Условный рендеринг полностью убирает элемент из DOM. Когда условие снова станет
+          истинным, компонент создастся заново, а его внутреннее состояние — например,
+          введённый в поле текст — будет сброшено. Иногда это ровно то, что нужно: закрытая
+          форма должна открываться чистой. Если же состояние важно сохранить, элемент можно
+          оставить на странице и скрыть стилями, например классом с `display: none`. Выбирайте
+          способ осознанно: «нет на странице» и «не видно» — это разные вещи.
+
+          Условия удобно комбинировать с props: родитель решает, что показывать, а дочерний
+          компонент просто получает готовое булево значение вроде `isOpen` или `isAdmin`.
+
+          ## Типичная ошибка
+
+          Ставить число слева от `&&`:
+
+          ```jsx
+          {messages.length && <span className="badge">{messages.length}</span>}
+          ```
+
+          Когда сообщений нет, `messages.length` равно `0`. Оператор `&&` вернёт этот ноль, а
+          React — в отличие от `false` — **выведет его на страницу**. Пользователь увидит
+          одинокий «0». Правильно сравнивать явно: `messages.length > 0 && ...`, или использовать
+          тернарный оператор с `null` во второй ветке.
+        quiz:
+          - question: Что увидит пользователь, если count = 0 и в JSX написано {count && <b>Новые</b>}?
+            options: ["0", "Новые", "Ничего"]
+            answer: 0
+            explanation: "`0 && ...` возвращает 0, а React выводит числа, в том числе ноль."
+          - question: Как компоненту ничего не отрисовать?
+            options: ["Вернуть null", "Вернуть строку \"null\"", "Бросить исключение"]
+            answer: 0
+            explanation: Компонент, вернувший null, не добавляет на страницу ни одного узла.
+          - question: Какой способ лучше подходит, чтобы выбрать один из трёх текстов?
+            options:
+              - Подготовить переменную до return с помощью if / else
+              - Три оператора && подряд
+              - Вложенные тернарные операторы прямо в JSX
+            answer: 0
+            explanation: Обычный if до return читается проще всего, когда вариантов больше двух.
+        task:
+          title: Колокольчик уведомлений
+          language: react
+          difficulty: easy
+          minutes: 12
+          statement: |
+            Напишите компонент `Notification({ count, muted })`.
+
+            * Если `muted` истинно, компонент ничего не отрисовывает.
+            * Иначе он возвращает `<div class="bell">` и внутри всегда
+              `<span class="label">Уведомления</span>`.
+            * Если `count` больше нуля, после метки идёт `<span class="badge">` с числом.
+              Числа больше 99 показываются как `99+`.
+            * Если `count` равно 0, значка нет, и никакой цифры 0 на странице тоже быть не должно.
+          starter: |
+            export function Notification({ count, muted }) {
+              return (
+                <div className="bell">
+                  <span className="label">Уведомления</span>
+                  {count && <span className="badge">{count}</span>}
+                </div>
+              );
+            }
+          solution: |
+            export function Notification({ count = 0, muted = false }) {
+              if (muted) {
+                return null;
+              }
+              return (
+                <div className="bell">
+                  <span className="label">Уведомления</span>
+                  {count > 0 && <span className="badge">{count > 99 ? "99+" : count}</span>}
+                </div>
+              );
+            }
+          hints:
+            - Что именно вернёт выражение `count && ...`, когда `count` равен нулю?
+            - "Замените левую часть `&&` на явное сравнение `count > 0`, а для режима без звука используйте ранний `return null`."
+            - "Текст внутри значка выберите тернарным оператором: если `count > 99`, то строка `\"99+\"`, иначе само число."
+          tags: [условия]
+          spec: {mode: render, component: Notification}
+          tests:
+            - name: Пять уведомлений
+              props: {count: 5}
+              checks:
+                - {selector: ".badge", text: "5", message: "Значок показывает 5"}
+                - {selector: ".label", text: "Уведомления", message: "Метка «Уведомления» на месте"}
+            - name: Нет уведомлений
+              props: {count: 0}
+              checks:
+                - {selector: ".badge", exists: false, message: "При count = 0 значка нет"}
+                - {selector: ".bell", text: "Уведомления", message: "Внутри .bell нет лишнего «0»"}
+            - name: Без звука
+              props: {count: 3, muted: true}
+              checks:
+                - {selector: ".bell", exists: false, message: "При muted компонент ничего не рисует"}
+            - name: Много уведомлений
+              props: {count: 150}
+              checks:
+                - {selector: ".badge", text: "99+", message: "Больше 99 показывается как «99+»"}
+            - name: Ровно 99
+              hidden: true
+              props: {count: 99}
+              checks:
+                - {selector: ".badge", text: "99", message: "Число 99 показывается как есть"}
+            - name: Сто
+              hidden: true
+              props: {count: 100}
+              checks:
+                - {selector: ".badge", text: "99+", message: "100 уже показывается как «99+»"}
+
+  - title: Состояние и события
+    description: useState, обработчики событий, обновление массивов и объектов, формы и общий родитель.
+    lessons:
+      - slug: state-events
+        title: События и useState
+        minutes: 18
+        xp: 10
+        theory: |
+          ## Обработчики событий
+
+          Чтобы реагировать на действия пользователя, элементу передают функцию-обработчик:
+
+          ```jsx
+          function Hello() {
+            function handleClick() {
+              alert("Привет!");
+            }
+            return <button onClick={handleClick}>Поздороваться</button>;
+          }
+          ```
+
+          Имена событий пишутся в camelCase: `onClick`, `onChange`, `onSubmit`, `onKeyDown`.
+          Обработчик получает объект события: `function handleClick(event) { ... }`.
+
+          ## Состояние: useState
+
+          Обычные переменные внутри компонента не подходят для данных, которые меняются: при
+          каждом рендере функция компонента вызывается заново, и переменная снова получает
+          начальное значение. К тому же React не знает, что её изменили, и не перерисует экран.
+
+          Для изменяемых данных есть хук `useState`:
+
+          ```jsx
+          import { useState } from "react";
+
+          export function Counter() {
+            const [count, setCount] = useState(0);
+            return (
+              <button onClick={() => setCount(count + 1)}>
+                Нажато {count} раз
+              </button>
+            );
+          }
+          ```
+
+          `useState(0)` возвращает пару: текущее значение и функцию для его изменения. Вызов
+          `setCount` сохраняет новое значение и просит React перерисовать компонент. На следующем
+          рендере `count` уже будет новым.
+
+          ## Значение не меняется сразу
+
+          Внутри одного обработчика `count` — это «снимок» на момент рендера:
+
+          ```jsx
+          function handleTriple() {
+            setCount(count + 1);
+            setCount(count + 1);
+            setCount(count + 1);   // в итоге +1, а не +3
+          }
+          ```
+
+          Все три вызова видят одно и то же `count`. Если новое значение зависит от предыдущего,
+          передайте в сеттер функцию: `setCount((c) => c + 1)`. React вызовет её с самым свежим
+          значением, и три таких вызова дадут +3.
+
+          ## У каждого экземпляра своё состояние
+
+          Если отрисовать `<Counter />` дважды, у каждого будет свой счётчик. Состояние
+          привязано к месту компонента на странице, а не к функции.
+
+          ## Типичная ошибка
+
+          Вызвать функцию вместо того, чтобы передать её:
+
+          ```jsx
+          <button onClick={setCount(count + 1)}>+1</button>
+          ```
+
+          Здесь `setCount` вызывается прямо во время рендера, это снова запускает рендер — и
+          React остановит приложение с ошибкой «Too many re-renders». Нужно передать функцию,
+          которую React вызовет при клике: `onClick={() => setCount(count + 1)}`.
+        quiz:
+          - question: Что возвращает useState(10)?
+            options:
+              - Объект с полями value и set
+              - Число 10
+              - Массив из текущего значения и функции для его изменения
+            answer: 2
+            explanation: useState возвращает пару [значение, сеттер], которую обычно сразу деструктурируют.
+          - question: Чему станет равен count после клика, если count = 0, а обработчик вызывает setCount(count + 1) дважды?
+            options: ["2", "0", "1"]
+            answer: 2
+            explanation: Оба вызова видят count = 0 из текущего рендера. Для +2 нужен вариант setCount((c) => c + 1).
+          - question: Какая запись правильная?
+            options: ["onclick=\"handle()\"", "onClick={handle()}", "onClick={handle}"]
+            answer: 2
+            explanation: Нужно передать саму функцию. Запись handle() вызвала бы её во время рендера.
+        task:
+          title: Кнопка «Нравится»
+          language: react
+          difficulty: easy
+          minutes: 12
+          statement: |
+            Напишите компонент `LikeButton({ initial })`. Начальное число лайков — `initial`
+            (по умолчанию 0).
+
+            * `<button class="like">` показывает текст `♥ N`, где N — текущее число лайков.
+              Клик увеличивает число на 1.
+            * `<button class="reset">Сбросить</button>` возвращает число к значению `initial`.
+            * Пока лайков 0, под кнопками показывается `<p class="hint">Будьте первым!</p>`.
+              Когда лайков больше нуля, этого абзаца нет.
+          starter: |
+            export function LikeButton({ initial = 0 }) {
+              let likes = initial;
+              return (
+                <div className="likes">
+                  <button className="like" onClick={() => { likes = likes + 1; }}>♥ {likes}</button>
+                  <button className="reset">Сбросить</button>
+                </div>
+              );
+            }
+          solution: |
+            import { useState } from "react";
+
+            export function LikeButton({ initial = 0 }) {
+              const [likes, setLikes] = useState(initial);
+              return (
+                <div className="likes">
+                  <button className="like" onClick={() => setLikes((n) => n + 1)}>♥ {likes}</button>
+                  <button className="reset" onClick={() => setLikes(initial)}>Сбросить</button>
+                  {likes === 0 && <p className="hint">Будьте первым!</p>}
+                </div>
+              );
+            }
+          hints:
+            - Почему изменение обычной переменной `likes` в заготовке не приводит к обновлению экрана?
+            - "Храните число лайков в состоянии: `const [likes, setLikes] = useState(initial)`."
+            - "В `onClick` передавайте стрелочные функции, которые вызывают `setLikes`; абзац `.hint` выводите через `likes === 0 && ...`."
+          tags: [useState, события]
+          spec: {mode: render, component: LikeButton}
+          tests:
+            - name: Начальное состояние
+              props: {}
+              checks:
+                - {selector: ".like", text: "♥ 0", message: "Сначала на кнопке «♥ 0»"}
+                - {selector: ".hint", text: "Будьте первым!", message: "Пока лайков нет, показывается подсказка"}
+            - name: Три клика
+              props: {}
+              events:
+                - {type: click, selector: ".like"}
+                - {type: click, selector: ".like"}
+                - {type: click, selector: ".like"}
+              checks:
+                - {selector: ".like", text: "♥ 3", message: "После трёх кликов «♥ 3»"}
+                - {selector: ".hint", exists: false, message: "Подсказка исчезает после первого лайка"}
+            - name: Начальное значение из props
+              props: {initial: 10}
+              events:
+                - {type: click, selector: ".like"}
+              checks:
+                - {selector: ".like", text: "♥ 11", message: "Счёт начинается с initial"}
+            - name: Сброс к initial
+              hidden: true
+              props: {initial: 5}
+              events:
+                - {type: click, selector: ".like"}
+                - {type: click, selector: ".like"}
+                - {type: click, selector: ".reset"}
+              checks:
+                - {selector: ".like", text: "♥ 5", message: "Сброс возвращает к initial, а не к нулю"}
+            - name: Подсказка после сброса
+              hidden: true
+              props: {}
+              events:
+                - {type: click, selector: ".like"}
+                - {type: click, selector: ".reset"}
+              checks:
+                - {selector: ".hint", exists: true, message: "После сброса до нуля подсказка появляется снова"}
+
+      - slug: state-collections
+        title: "Состояние: массивы и объекты"
+        minutes: 18
+        xp: 10
+        theory: |
+          ## Состояние нельзя мутировать
+
+          React сравнивает старое и новое значение состояния по ссылке. Если вы измените массив
+          на месте и передадите в сеттер **тот же самый** массив, React решит, что ничего не
+          поменялось, и не перерисует компонент.
+
+          ```jsx
+          const [tags, setTags] = useState(["react"]);
+
+          function addTag(tag) {
+            tags.push(tag);      // мутация — плохо
+            setTags(tags);       // та же ссылка, перерисовки не будет
+          }
+          ```
+
+          Правило простое: каждый раз создавайте **новый** массив или объект.
+
+          ## Рецепты для массивов
+
+          | Действие | Вместо | Используйте |
+          | --- | --- | --- |
+          | добавить в конец | `push` | `[...list, item]` |
+          | добавить в начало | `unshift` | `[item, ...list]` |
+          | удалить | `splice` | `list.filter((x) => x.id !== id)` |
+          | заменить | `list[i] = x` | `list.map((x) => (x.id === id ? newX : x))` |
+          | убрать последний | `pop` | `list.slice(0, -1)` |
+          | отсортировать | `sort` | `[...list].sort(...)` |
+
+          Методы `map`, `filter` и `slice` всегда возвращают новый массив, поэтому они
+          безопасны. А `push`, `pop`, `splice`, `sort` и `reverse` меняют исходный.
+
+          ## Объекты
+
+          Объект обновляют копированием через spread и перезаписью нужных полей:
+
+          ```jsx
+          const [profile, setProfile] = useState({ name: "Ада", city: "Казань" });
+
+          function moveTo(city) {
+            setProfile({ ...profile, city });
+          }
+          ```
+
+          Для вложенных объектов копировать приходится каждый уровень, который меняется:
+          `{ ...order, address: { ...order.address, street } }`. Если вложенность становится
+          глубокой, это сигнал упростить структуру состояния.
+
+          ## Функция-апдейтер
+
+          Когда новое состояние строится из предыдущего, надёжнее передавать в сеттер функцию:
+
+          ```jsx
+          setTags((prev) => [...prev, "hooks"]);
+          ```
+
+          Так вы всегда работаете с актуальным значением, даже если несколько обновлений
+          произошли подряд.
+
+          ## Типичная ошибка
+
+          Сортировать массив из состояния прямо в рендере: `tags.sort()`. Метод `sort` меняет
+          массив на месте, то есть вы мутируете состояние, даже не вызывая сеттер. Последствия
+          проявятся не сразу: порядок «сам собой» изменится в другом месте программы. Всегда
+          делайте копию: `[...tags].sort()` или `tags.toSorted()` в современных браузерах.
+        quiz:
+          - question: Как правильно удалить из списка элемент с id = 3?
+            options:
+              - "list.splice(index, 1); setList(list)"
+              - "setList(list.filter((x) => x.id !== 3))"
+              - "delete list[index]; setList(list)"
+            answer: 1
+            explanation: filter создаёт новый массив без элемента; остальные варианты мутируют старый.
+          - question: Почему после tags.push(x); setTags(tags) экран не обновился?
+            options:
+              - В сеттер передана та же ссылка, и React считает, что изменений нет
+              - Нужно вызвать setTags дважды
+              - push не работает с состоянием
+            answer: 0
+            explanation: React сравнивает значения по ссылке; для перерисовки нужен новый массив.
+          - question: Как поменять поле city в объекте user из состояния?
+            options:
+              - "setUser(city)"
+              - "user.city = c; setUser(user)"
+              - "setUser({ ...user, city: c })"
+            answer: 2
+            explanation: Spread копирует все поля в новый объект, после чего city перезаписывается.
+        task:
+          title: Дневник настроения
+          language: react
+          difficulty: medium
+          minutes: 20
+          statement: |
+            Доделайте компонент `MoodTracker`. В нём есть кнопки `button.good`, `button.ok`,
+            `button.bad`, `button.undo` и `button.clear`.
+
+            * Клик по `good`, `ok` или `bad` добавляет запись в конец списка
+              `<ol class="log">`. Каждая запись — `<li>` с текстом `хорошо`, `нормально` или
+              `плохо` соответственно.
+            * `undo` удаляет последнюю запись (на пустом списке ничего не происходит).
+            * `clear` удаляет все записи.
+            * Абзац `<p class="summary">` всегда показывает итог в формате
+              `Хорошо: 2, нормально: 1, плохо: 0`.
+
+            В заготовке есть ошибка с мутацией состояния — из-за неё экран не обновляется.
+          starter: |
+            import { useState } from "react";
+
+            const LABELS = { good: "хорошо", ok: "нормально", bad: "плохо" };
+
+            export function MoodTracker() {
+              const [moods, setMoods] = useState([]);
+
+              function add(mood) {
+                moods.push(mood);
+                setMoods(moods);
+              }
+
+              const count = (mood) => moods.filter((m) => m === mood).length;
+
+              return (
+                <div className="mood-tracker">
+                  <button className="good" onClick={() => add("good")}>Хорошо</button>
+                  <button className="ok" onClick={() => add("ok")}>Нормально</button>
+                  <button className="bad" onClick={() => add("bad")}>Плохо</button>
+                  <button className="undo">Отменить</button>
+                  <button className="clear">Очистить</button>
+                  <ol className="log">
+                    {moods.map((mood, index) => <li key={index}>{LABELS[mood]}</li>)}
+                  </ol>
+                  <p className="summary">
+                    Хорошо: {count("good")}, нормально: {count("ok")}, плохо: {count("bad")}
+                  </p>
+                </div>
+              );
+            }
+          solution: |
+            import { useState } from "react";
+
+            const LABELS = { good: "хорошо", ok: "нормально", bad: "плохо" };
+
+            export function MoodTracker() {
+              const [moods, setMoods] = useState([]);
+
+              function add(mood) {
+                setMoods((prev) => [...prev, mood]);
+              }
+
+              function undo() {
+                setMoods((prev) => prev.slice(0, -1));
+              }
+
+              const count = (mood) => moods.filter((m) => m === mood).length;
+
+              return (
+                <div className="mood-tracker">
+                  <button className="good" onClick={() => add("good")}>Хорошо</button>
+                  <button className="ok" onClick={() => add("ok")}>Нормально</button>
+                  <button className="bad" onClick={() => add("bad")}>Плохо</button>
+                  <button className="undo" onClick={undo}>Отменить</button>
+                  <button className="clear" onClick={() => setMoods([])}>Очистить</button>
+                  <ol className="log">
+                    {moods.map((mood, index) => <li key={index}>{LABELS[mood]}</li>)}
+                  </ol>
+                  <p className="summary">
+                    Хорошо: {count("good")}, нормально: {count("ok")}, плохо: {count("bad")}
+                  </p>
+                </div>
+              );
+            }
+          hints:
+            - Что получает `setMoods` в функции `add` — новый массив или тот же самый, что уже лежит в состоянии?
+            - "Создавайте новый массив: `[...prev, mood]` для добавления и `prev.slice(0, -1)` для отмены."
+            - "Для `clear` достаточно передать в сеттер пустой массив, а для `undo` — функцию-апдейтер со `slice`. `slice` на пустом массиве не ломается."
+          tags: [useState, иммутабельность]
+          spec: {mode: render, component: MoodTracker}
+          tests:
+            - name: Пустой дневник
+              props: {}
+              checks:
+                - {selector: ".log li", count: 0, message: "Сначала записей нет"}
+                - {selector: ".summary", text: "Хорошо: 0, нормально: 0, плохо: 0", message: "Итог показывает нули"}
+            - name: Две записи
+              props: {}
+              events:
+                - {type: click, selector: "button.good"}
+                - {type: click, selector: "button.bad"}
+              checks:
+                - {selector: ".log li", count: 2, message: "После двух кликов две записи"}
+                - {selector: ".log li", text: "хорошо", message: "Первая запись — «хорошо»"}
+                - {selector: ".log li:nth-of-type(2)", text: "плохо", message: "Вторая запись — «плохо»"}
+            - name: Итоги
+              props: {}
+              events:
+                - {type: click, selector: "button.good"}
+                - {type: click, selector: "button.good"}
+                - {type: click, selector: "button.ok"}
+              checks:
+                - {selector: ".summary", text: "Хорошо: 2, нормально: 1, плохо: 0", message: "Итог считается по записям"}
+            - name: Отмена последней записи
+              hidden: true
+              props: {}
+              events:
+                - {type: click, selector: "button.good"}
+                - {type: click, selector: "button.bad"}
+                - {type: click, selector: "button.undo"}
+              checks:
+                - {selector: ".log li", count: 1, message: "undo удаляет одну запись"}
+                - {selector: ".log li", text: "хорошо", message: "Удаляется именно последняя запись"}
+            - name: Отмена на пустом списке и очистка
+              hidden: true
+              props: {}
+              events:
+                - {type: click, selector: "button.undo"}
+                - {type: click, selector: "button.ok"}
+                - {type: click, selector: "button.bad"}
+                - {type: click, selector: "button.clear"}
+              checks:
+                - {selector: ".log li", count: 0, message: "clear удаляет все записи"}
+                - {selector: ".summary", text: "Хорошо: 0, нормально: 0, плохо: 0", message: "После очистки итог снова нулевой"}
+
+      - slug: forms
+        title: Формы и управляемые поля
+        minutes: 20
+        xp: 10
+        theory: |
+          ## Управляемое поле
+
+          В React значение поля ввода обычно хранят в состоянии. Поле получает значение из
+          состояния, а каждое изменение отправляет обратно через `onChange`:
+
+          ```jsx
+          import { useState } from "react";
+
+          export function SearchBox() {
+            const [query, setQuery] = useState("");
+            return (
+              <label>
+                Поиск
+                <input value={query} onChange={(e) => setQuery(e.target.value)} />
+                <small>Символов: {query.length}</small>
+              </label>
+            );
+          }
+          ```
+
+          Такое поле называется **управляемым**: единственный источник правды о его значении —
+          состояние компонента. Благодаря этому значение можно проверять, преобразовывать
+          (например, сразу приводить к нижнему регистру) и сбрасывать программно.
+
+          `e.target.value` — текущий текст поля. Для чекбокса используют `e.target.checked`, для
+          `<select>` и `<textarea>` — тот же `value`, что и у `input`.
+
+          ## Отправка формы
+
+          Обработчик вешают на саму форму, а не на кнопку, — тогда форма отправится и по
+          кнопке, и по Enter:
+
+          ```jsx
+          function handleSubmit(event) {
+            event.preventDefault();         // не перезагружать страницу
+            if (!query.trim()) return;      // защита от пустого ввода
+            onSearch(query.trim());
+            setQuery("");                   // очистить поле
+          }
+
+          <form onSubmit={handleSubmit}>...</form>
+          ```
+
+          Без `preventDefault()` браузер по старинке отправит форму и перезагрузит страницу, и
+          всё состояние приложения пропадёт.
+
+          ## Валидация и disabled
+
+          Проверку удобно вычислять прямо во время рендера: `const isValid = email.includes("@");`.
+          Затем этим значением можно управлять кнопкой — `<button disabled={!isValid}>` — и
+          показывать подсказки. Отдельное состояние для `isValid` не нужно: оно всегда следует
+          из полей.
+
+          Но не полагайтесь только на `disabled`: форму можно отправить и клавишей Enter. Поэтому
+          в `handleSubmit` повторите проверку.
+
+          ## Типичная ошибка
+
+          Указать `value` без `onChange`:
+
+          ```jsx
+          <input value={name} />
+          ```
+
+          Поле станет доступным только для чтения: пользователь нажимает клавиши, а текст не
+          меняется, потому что состояние никто не обновляет. React также выведет предупреждение
+          в консоль. Если поле должно редактироваться, добавьте `onChange`. Если нужно лишь
+          начальное значение без контроля, используйте `defaultValue`.
+        quiz:
+          - question: Зачем вызывать event.preventDefault() в onSubmit?
+            options:
+              - Чтобы форма не отправлялась браузером с перезагрузкой страницы
+              - Чтобы очистить поля
+              - Чтобы запустить валидацию
+            answer: 0
+            explanation: По умолчанию браузер отправляет форму и перезагружает страницу, preventDefault это отменяет.
+          - question: Что произойдёт с полем <input value={name} /> без onChange?
+            options:
+              - Поле станет только для чтения
+              - React выбросит исключение и не отрисует форму
+              - Поле будет работать как обычно
+            answer: 0
+            explanation: Значение жёстко привязано к состоянию, а обновлять его некому.
+          - question: Где лучше держать признак «форма заполнена верно»?
+            options:
+              - В глобальной переменной
+              - В отдельном useState, обновляемом в useEffect
+              - В константе, вычисляемой из полей во время рендера
+            answer: 2
+            explanation: Признак полностью выводится из полей, поэтому его достаточно вычислить при рендере.
+        task:
+          title: Форма регистрации
+          language: react
+          difficulty: medium
+          minutes: 20
+          statement: |
+            Напишите компонент `SignupForm` — форму `<form class="signup">` с двумя управляемыми
+            полями и кнопкой.
+
+            * `<input name="name">` — имя, `<input name="email">` — почта.
+            * `<button type="submit">` заблокирована (`disabled`), пока имя после удаления
+              пробелов по краям пустое или в почте нет символа `@`.
+            * При отправке формы с корректными данными:
+              * под формой появляется `<p class="success">Готово, Ада!</p>` с именем без
+                пробелов по краям;
+              * оба поля очищаются.
+            * Отправка с некорректными данными (например, клавишей Enter) ничего не делает.
+          starter: |
+            export function SignupForm() {
+              return (
+                <form className="signup">
+                  <input name="name" placeholder="Имя" />
+                  <input name="email" placeholder="Почта" />
+                  <button type="submit">Зарегистрироваться</button>
+                </form>
+              );
+            }
+          solution: |
+            import { useState } from "react";
+
+            export function SignupForm() {
+              const [name, setName] = useState("");
+              const [email, setEmail] = useState("");
+              const [greeted, setGreeted] = useState("");
+              const isValid = name.trim() !== "" && email.includes("@");
+
+              function handleSubmit(event) {
+                event.preventDefault();
+                if (!isValid) return;
+                setGreeted(name.trim());
+                setName("");
+                setEmail("");
+              }
+
+              return (
+                <form className="signup" onSubmit={handleSubmit}>
+                  <input name="name" placeholder="Имя" value={name} onChange={(e) => setName(e.target.value)} />
+                  <input name="email" placeholder="Почта" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <button type="submit" disabled={!isValid}>Зарегистрироваться</button>
+                  {greeted && <p className="success">Готово, {greeted}!</p>}
+                </form>
+              );
+            }
+          hints:
+            - Сколько значений нужно хранить в состоянии и какие из них можно просто вычислить?
+            - "Храните `name`, `email` и имя для приветствия в `useState`, а признак `isValid` вычисляйте из полей при каждом рендере."
+            - "В `handleSubmit` сначала вызовите `event.preventDefault()`, затем выйдите, если `!isValid`; иначе запомните имя и сбросьте оба поля пустыми строками."
+          tags: [формы, useState]
+          spec: {mode: render, component: SignupForm}
+          tests:
+            - name: Пустая форма
+              props: {}
+              checks:
+                - {selector: "button[disabled]", exists: true, message: "Пока поля пустые, кнопка заблокирована"}
+                - {selector: ".success", exists: false, message: "Сообщения об успехе ещё нет"}
+            - name: Корректные данные
+              props: {}
+              events:
+                - {type: input, selector: "input[name=name]", value: "Ада"}
+                - {type: input, selector: "input[name=email]", value: "ada@example.com"}
+              checks:
+                - {selector: "button[disabled]", exists: false, message: "С корректными данными кнопка активна"}
+            - name: Почта без @
+              props: {}
+              events:
+                - {type: input, selector: "input[name=name]", value: "Ада"}
+                - {type: input, selector: "input[name=email]", value: "ada.example.com"}
+              checks:
+                - {selector: "button[disabled]", exists: true, message: "Без @ кнопка заблокирована"}
+            - name: Отправка
+              props: {}
+              events:
+                - {type: input, selector: "input[name=name]", value: "  Ада "}
+                - {type: input, selector: "input[name=email]", value: "ada@example.com"}
+                - {type: submit, selector: "form"}
+              checks:
+                - {selector: ".success", text: "Готово, Ада!", message: "После отправки «Готово, Ада!» без лишних пробелов"}
+                - {selector: "button[disabled]", exists: true, message: "Поля очищены, поэтому кнопка снова заблокирована"}
+            - name: Имя из пробелов
+              hidden: true
+              props: {}
+              events:
+                - {type: input, selector: "input[name=name]", value: "    "}
+                - {type: input, selector: "input[name=email]", value: "x@y.z"}
+              checks:
+                - {selector: "button[disabled]", exists: true, message: "Имя из одних пробелов считается пустым"}
+            - name: Отправка некорректной формы
+              hidden: true
+              props: {}
+              events:
+                - {type: input, selector: "input[name=name]", value: "Боб"}
+                - {type: submit, selector: "form"}
+              checks:
+                - {selector: ".success", exists: false, message: "Некорректную форму отправить нельзя"}
+
+      - slug: lifting-state
+        title: Подъём состояния
+        minutes: 18
+        xp: 10
+        theory: |
+          ## Когда двум компонентам нужны одни данные
+
+          Представьте панель с вкладками: заголовки вкладок — один компонент, содержимое —
+          другой. Оба должны знать, какая вкладка активна. Если каждый будет хранить это в своём
+          `useState`, данные разойдутся: заголовок покажет одно, а содержимое — другое.
+
+          Решение — **поднять состояние** в ближайшего общего родителя. Родитель хранит значение
+          и передаёт его вниз через props, а вместе с ним — функцию, которая это значение
+          меняет.
+
+          ```jsx
+          function Tab({ label, isActive, onSelect }) {
+            return (
+              <button className={isActive ? "tab active" : "tab"} onClick={onSelect}>
+                {label}
+              </button>
+            );
+          }
+
+          export function Tabs({ tabs }) {
+            const [activeId, setActiveId] = useState(tabs[0].id);
+            const active = tabs.find((t) => t.id === activeId);
+            return (
+              <div>
+                {tabs.map((t) => (
+                  <Tab
+                    key={t.id}
+                    label={t.label}
+                    isActive={t.id === activeId}
+                    onSelect={() => setActiveId(t.id)}
+                  />
+                ))}
+                <div className="content">{active.content}</div>
+              </div>
+            );
+          }
+          ```
+
+          `Tab` больше ничего не хранит — он «управляемый»: рисует то, что ему сказали, и
+          сообщает родителю о клике. Это та же идея, что и с управляемыми полями ввода.
+
+          ## Единый источник правды
+
+          У каждого значения в приложении должен быть один владелец. Остальные компоненты
+          получают его через props. Тогда невозможно оказаться в состоянии, где две части
+          интерфейса противоречат друг другу.
+
+          Как найти место для состояния: выпишите все компоненты, которые используют значение,
+          и найдите их общего предка. Если подходящего предка нет, создайте компонент-обёртку
+          специально для хранения состояния.
+
+          ## Колбэки вместо прямого доступа
+
+          Дочерний компонент не может изменить состояние родителя напрямую. Он вызывает
+          функцию из props: `onSelect()`, `onChange(newValue)`, `onDelete(id)`. Имена таких
+          props по соглашению начинаются с `on`.
+
+          ## Типичная ошибка
+
+          Копировать prop в собственное состояние:
+
+          ```jsx
+          function Tab({ isActive }) {
+            const [active, setActive] = useState(isActive);   // копия
+            ...
+          }
+          ```
+
+          `useState` использует начальное значение только при первом рендере. Когда родитель
+          передаст новое `isActive`, копия останется старой, и интерфейс «застрянет». Если
+          значение принадлежит родителю, просто используйте prop.
+        quiz:
+          - question: Куда переносят состояние, нужное двум соседним компонентам?
+            options:
+              - В каждый из них отдельно
+              - В ближайшего общего родителя
+              - В глобальную переменную
+            answer: 1
+            explanation: Общий родитель хранит значение и передаёт его обоим детям через props.
+          - question: Как дочерний компонент сообщает родителю о клике?
+            options:
+              - Вызывает функцию, полученную через props
+              - Вызывает setState родителя по имени
+              - Меняет props напрямую
+            answer: 0
+            explanation: Родитель передаёт колбэк (например, onSelect), а ребёнок его вызывает.
+          - question: Что не так с кодом useState(props.value) в дочернем компоненте?
+            options:
+              - useState нельзя вызывать с аргументом
+              - Ничего, это лучшая практика
+              - Копия не обновится, когда родитель передаст новое значение
+            answer: 2
+            explanation: Начальное значение useState читается только один раз, при первом рендере.
+        task:
+          title: Вопросы и ответы
+          language: react
+          difficulty: medium
+          minutes: 20
+          statement: |
+            Компонент `Faq({ items })` показывает список вопросов; `items` — массив объектов
+            `{ id, question, answer }`. В заготовке каждый `FaqItem` хранит своё состояние, из-за
+            чего можно открыть несколько ответов сразу, а заголовок ничего не знает об открытом
+            вопросе. Поднимите состояние в `Faq`.
+
+            Требования к разметке:
+
+            * `<p class="status">` — `Все вопросы свёрнуты` или `Открыт: <текст вопроса>`;
+            * `<div class="faq-list">` содержит `<div class="faq-item">` для каждого вопроса;
+            * в `faq-item` — `<button class="question">` с текстом вопроса и, если пункт открыт,
+              `<p class="answer">` с ответом; у открытого пункта есть ещё класс `open`.
+
+            Одновременно открыт не больше одного ответа. Клик по другому вопросу переключает
+            ответ, клик по открытому вопросу сворачивает его.
+          starter: |
+            import { useState } from "react";
+
+            function FaqItem({ question, answer }) {
+              const [isOpen, setIsOpen] = useState(false);
+              return (
+                <div className={isOpen ? "faq-item open" : "faq-item"}>
+                  <button className="question" onClick={() => setIsOpen(!isOpen)}>{question}</button>
+                  {isOpen && <p className="answer">{answer}</p>}
+                </div>
+              );
+            }
+
+            export function Faq({ items }) {
+              return (
+                <section className="faq">
+                  <p className="status">Все вопросы свёрнуты</p>
+                  <div className="faq-list">
+                    {items.map((item) => (
+                      <FaqItem key={item.id} question={item.question} answer={item.answer} />
+                    ))}
+                  </div>
+                </section>
+              );
+            }
+          solution: |
+            import { useState } from "react";
+
+            function FaqItem({ question, answer, isOpen, onToggle }) {
+              return (
+                <div className={isOpen ? "faq-item open" : "faq-item"}>
+                  <button className="question" onClick={onToggle}>{question}</button>
+                  {isOpen && <p className="answer">{answer}</p>}
+                </div>
+              );
+            }
+
+            export function Faq({ items = [] }) {
+              const [openId, setOpenId] = useState(null);
+              const current = items.find((item) => item.id === openId);
+
+              function toggle(id) {
+                setOpenId((prev) => (prev === id ? null : id));
+              }
+
+              return (
+                <section className="faq">
+                  <p className="status">
+                    {current ? `Открыт: ${current.question}` : "Все вопросы свёрнуты"}
+                  </p>
+                  <div className="faq-list">
+                    {items.map((item) => (
+                      <FaqItem
+                        key={item.id}
+                        question={item.question}
+                        answer={item.answer}
+                        isOpen={item.id === openId}
+                        onToggle={() => toggle(item.id)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            }
+          hints:
+            - Какой один кусок данных должен знать `Faq`, чтобы нарисовать и статус, и все пункты?
+            - "Храните в `Faq` идентификатор открытого вопроса (`openId`, `null` — ничего не открыто), а в `FaqItem` передавайте `isOpen` и колбэк `onToggle`."
+            - "В обработчике переключения сравните текущий `openId` с id пункта: совпал — ставьте `null`, нет — ставьте id. Статус найдите через `items.find`."
+          tags: [состояние, props]
+          spec: {mode: render, component: Faq}
+          tests:
+            - name: Всё свёрнуто
+              props: &faq
+                items:
+                  - {id: 1, question: "Сколько длится курс?", answer: "Около месяца, если заниматься по часу в день."}
+                  - {id: 2, question: "Нужен ли опыт?", answer: "Достаточно уверенно знать JavaScript."}
+                  - {id: 3, question: "Будет ли сертификат?", answer: "Да, после финального проекта."}
+              checks:
+                - {selector: ".answer", count: 0, message: "Сначала все ответы скрыты"}
+                - {selector: ".status", text: "Все вопросы свёрнуты", message: "Статус «Все вопросы свёрнуты»"}
+            - name: Открыть второй вопрос
+              props: *faq
+              events:
+                - {type: click, selector: ".faq-list .faq-item:nth-child(2) .question"}
+              checks:
+                - {selector: ".answer", count: 1, message: "Открыт ровно один ответ"}
+                - {selector: ".answer", text: "Достаточно уверенно знать JavaScript.", message: "Показан ответ на второй вопрос"}
+                - {selector: ".faq-item.open", count: 1, message: "Класс open только у одного пункта"}
+                - {selector: ".status", text: "Открыт: Нужен ли опыт?", message: "Статус называет открытый вопрос"}
+            - name: Переключение между вопросами
+              props: *faq
+              events:
+                - {type: click, selector: ".faq-list .faq-item:nth-child(1) .question"}
+                - {type: click, selector: ".faq-list .faq-item:nth-child(3) .question"}
+              checks:
+                - {selector: ".answer", count: 1, message: "При открытии другого вопроса предыдущий закрывается"}
+                - {selector: ".answer", text: "Да, после финального проекта.", message: "Открыт третий ответ"}
+            - name: Повторный клик сворачивает
+              hidden: true
+              props: *faq
+              events:
+                - {type: click, selector: ".faq-list .faq-item:nth-child(2) .question"}
+                - {type: click, selector: ".faq-list .faq-item:nth-child(2) .question"}
+              checks:
+                - {selector: ".answer", count: 0, message: "Второй клик по тому же вопросу сворачивает ответ"}
+                - {selector: ".status", text: "Все вопросы свёрнуты", message: "Статус снова «Все вопросы свёрнуты»"}
+            - name: Пустой список
+              hidden: true
+              props: {items: []}
+              checks:
+                - {selector: ".faq-item", count: 0, message: "Без вопросов пунктов нет"}
+                - {selector: ".status", text: "Все вопросы свёрнуты", message: "Статус корректен и для пустого списка"}
+
+  - title: Эффекты и логика состояния
+    description: useEffect для внешнего мира, вычисляемые значения и useReducer.
+    lessons:
+      - slug: effects
+        title: "useEffect: синхронизация с внешним миром"
+        minutes: 20
+        xp: 10
+        theory: |
+          ## Что такое эффект
+
+          Рендер должен быть «чистым»: компонент только вычисляет разметку из props и
+          состояния. Но иногда нужно связаться с тем, что находится вне React: подписаться на
+          событие окна, поменять заголовок вкладки, запустить таймер, подключиться к серверу.
+          Для этого есть хук `useEffect`.
+
+          ```jsx
+          import { useEffect, useState } from "react";
+
+          export function OnlineStatus() {
+            const [online, setOnline] = useState(navigator.onLine);
+
+            useEffect(() => {
+              const update = () => setOnline(navigator.onLine);
+              window.addEventListener("online", update);
+              window.addEventListener("offline", update);
+              return () => {
+                window.removeEventListener("online", update);
+                window.removeEventListener("offline", update);
+              };
+            }, []);
+
+            return <p>{online ? "В сети" : "Нет соединения"}</p>;
+          }
+          ```
+
+          Функция-эффект запускается **после** того, как React обновил страницу. Функция,
+          которую эффект возвращает, — это **очистка**: React вызовет её перед следующим запуском
+          эффекта и при удалении компонента со страницы.
+
+          ## Массив зависимостей
+
+          Второй аргумент говорит, когда перезапускать эффект:
+
+          | Запись | Когда запускается |
+          | --- | --- |
+          | `useEffect(fn)` | после каждого рендера |
+          | `useEffect(fn, [])` | один раз после появления компонента |
+          | `useEffect(fn, [userId])` | после появления и при каждом изменении `userId` |
+
+          В массив нужно включить все значения из компонента, которые эффект использует: props,
+          состояние, вычисленные из них переменные. Иначе эффект будет работать со старыми
+          значениями.
+
+          ## Устаревшие значения в подписке
+
+          Если эффект с `[]` подписался на событие и внутри обработчика читает состояние, он
+          навсегда увидит значение с первого рендера. Решение — функция-апдейтер:
+          `setItems((prev) => [...prev, item])` всегда получает актуальный массив.
+
+          ## Когда эффект не нужен
+
+          Эффект — инструмент для внешних систем. Если значение можно вычислить из props и
+          состояния, считайте его прямо в рендере. Если что-то должно случиться в ответ на клик,
+          делайте это в обработчике события, а не в эффекте.
+
+          ## Типичная ошибка
+
+          Забыть очистку:
+
+          ```jsx
+          useEffect(() => {
+            document.addEventListener("keydown", handleKey);
+          }, []);
+          ```
+
+          Когда компонент исчезнет со страницы, обработчик останется висеть на `document`. Если
+          компонент появится снова, обработчиков станет два, и каждое нажатие обработается
+          дважды. Всегда возвращайте функцию, которая отменяет то, что сделал эффект: снимает
+          подписку, останавливает таймер, закрывает соединение.
+        quiz:
+          - question: Когда запускается useEffect(fn, [])?
+            options:
+              - Перед каждым рендером
+              - Один раз после первого появления компонента на странице
+              - Только при удалении компонента
+            answer: 1
+            explanation: Пустой массив зависимостей значит «нет причин перезапускать», поэтому эффект выполняется один раз после монтирования.
+          - question: Зачем эффекту возвращать функцию?
+            options:
+              - Чтобы React мог отменить подписку или таймер при удалении компонента и перед перезапуском
+              - Это обязательный синтаксис, функция ничего не делает
+              - Чтобы вернуть значение в JSX
+            answer: 0
+            explanation: Возвращённая функция — очистка, она отменяет то, что сделал эффект.
+          - question: Нужно показать отфильтрованный список товаров. Нужен ли для этого useEffect?
+            options:
+              - Да, фильтровать надо в эффекте и класть результат в состояние
+              - Нет, отфильтровать можно прямо во время рендера
+            answer: 1
+            explanation: Значение, которое выводится из props и состояния, вычисляют в рендере; эффект добавит лишний рендер и риск рассинхронизации.
+        task:
+          title: История нажатий
+          language: react
+          difficulty: medium
+          minutes: 20
+          statement: |
+            Напишите компонент `KeyHistory({ limit })`, который запоминает последние нажатые
+            клавиши. `limit` — сколько клавиш хранить, по умолчанию 5.
+
+            * При появлении компонент подписывается на событие `keydown` у `document` и
+              отписывается при удалении (не забудьте очистку в `useEffect`).
+            * Каждое нажатие добавляет `event.key` в конец списка `<ul class="keys">` (по одному
+              `<li>` на клавишу). Если клавиш больше `limit`, самые старые удаляются.
+            * Нажатие `Escape` не добавляется в список, а очищает его.
+            * `<p class="last">` показывает `Последняя клавиша: a` или, если список пуст,
+              `Нажмите любую клавишу`.
+            * В компоненте есть поле `<input class="field">` — в него удобно печатать.
+          starter: |
+            export function KeyHistory({ limit = 5 }) {
+              const keys = [];
+              return (
+                <div className="key-history">
+                  <input className="field" placeholder="Печатайте здесь" />
+                  <p className="last">Нажмите любую клавишу</p>
+                  <ul className="keys">
+                    {keys.map((key, index) => <li key={index}>{key}</li>)}
+                  </ul>
+                </div>
+              );
+            }
+          solution: |
+            import { useEffect, useState } from "react";
+
+            export function KeyHistory({ limit = 5 }) {
+              const [keys, setKeys] = useState([]);
+
+              useEffect(() => {
+                function handleKeyDown(event) {
+                  if (event.key === "Escape") {
+                    setKeys([]);
+                    return;
+                  }
+                  setKeys((prev) => {
+                    const lastId = prev.length ? prev[prev.length - 1].id : 0;
+                    return [...prev, { id: lastId + 1, key: event.key }].slice(-limit);
+                  });
+                }
+                document.addEventListener("keydown", handleKeyDown);
+                return () => document.removeEventListener("keydown", handleKeyDown);
+              }, [limit]);
+
+              const last = keys[keys.length - 1];
+
+              return (
+                <div className="key-history">
+                  <input className="field" placeholder="Печатайте здесь" />
+                  <p className="last">
+                    {last ? `Последняя клавиша: ${last.key}` : "Нажмите любую клавишу"}
+                  </p>
+                  <ul className="keys">
+                    {keys.map((entry) => <li key={entry.id}>{entry.key}</li>)}
+                  </ul>
+                </div>
+              );
+            }
+          hints:
+            - Где должна храниться история, чтобы при её изменении экран обновлялся, и в какой момент подписываться на клавиатуру?
+            - "Храните историю в `useState`, а подписку на `document` оформите в `useEffect` с зависимостью `[limit]` и функцией очистки."
+            - "Внутри обработчика используйте функцию-апдейтер `setKeys((prev) => ...)`: добавьте новую клавишу в конец и обрежьте массив через `slice(-limit)`."
+          tags: [useEffect, события]
+          spec: {mode: render, component: KeyHistory}
+          tests:
+            - name: Начальное состояние
+              props: {}
+              checks:
+                - {selector: ".last", text: "Нажмите любую клавишу", message: "Сначала показывается приглашение"}
+                - {selector: ".keys li", count: 0, message: "Список клавиш пуст"}
+            - name: Две клавиши
+              props: {}
+              events:
+                - {type: keydown, selector: ".field", key: "a"}
+                - {type: keydown, selector: ".field", key: "b"}
+              checks:
+                - {selector: ".keys li", count: 2, message: "Обе клавиши в списке"}
+                - {selector: ".keys li", text: "a", message: "Первой идёт клавиша a"}
+                - {selector: ".last", text: "Последняя клавиша: b", message: "Последняя клавиша — b"}
+            - name: Ограничение limit
+              props: {limit: 2}
+              events:
+                - {type: keydown, selector: ".field", key: "x"}
+                - {type: keydown, selector: ".field", key: "y"}
+                - {type: keydown, selector: ".field", key: "z"}
+              checks:
+                - {selector: ".keys li", count: 2, message: "Хранится не больше limit клавиш"}
+                - {selector: ".keys li", text: "y", message: "Самая старая клавиша удалена"}
+            - name: Escape очищает
+              hidden: true
+              props: {}
+              events:
+                - {type: keydown, selector: ".field", key: "q"}
+                - {type: keydown, selector: ".field", key: "Escape"}
+              checks:
+                - {selector: ".keys li", count: 0, message: "Escape очищает историю и сам не добавляется"}
+                - {selector: ".last", text: "Нажмите любую клавишу", message: "После очистки снова приглашение"}
+            - name: Лимит по умолчанию
+              hidden: true
+              props: {}
+              events:
+                - {type: keydown, selector: ".field", key: "1"}
+                - {type: keydown, selector: ".field", key: "2"}
+                - {type: keydown, selector: ".field", key: "3"}
+                - {type: keydown, selector: ".field", key: "4"}
+                - {type: keydown, selector: ".field", key: "5"}
+                - {type: keydown, selector: ".field", key: "6"}
+              checks:
+                - {selector: ".keys li", count: 5, message: "По умолчанию хранятся пять клавиш"}
+                - {selector: ".keys li", text: "2", message: "Первая клавиша вытеснена"}
+
+      - slug: derived-state
+        title: Вычисляемые значения вместо лишнего состояния
+        minutes: 18
+        xp: 10
+        theory: |
+          ## Минимальное состояние
+
+          Хорошее правило при проектировании компонента: храните в состоянии только то, что
+          нельзя вычислить из других данных. Всё остальное — **производные значения**, их
+          считают прямо во время рендера.
+
+          Пример: список задач и фильтр «показать выполненные». Сколько задач выполнено? Какие
+          задачи видны сейчас? Это не нужно хранить отдельно — достаточно двух значений в
+          состоянии:
+
+          ```jsx
+          export function TaskList({ tasks }) {
+            const [showDone, setShowDone] = useState(true);
+
+            const visible = showDone ? tasks : tasks.filter((t) => !t.done);
+            const doneCount = tasks.filter((t) => t.done).length;
+
+            return (
+              <>
+                <button onClick={() => setShowDone(!showDone)}>
+                  {showDone ? "Скрыть выполненные" : "Показать все"}
+                </button>
+                <p>Готово: {doneCount} из {tasks.length}</p>
+                <ul>{visible.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+              </>
+            );
+          }
+          ```
+
+          При каждом изменении `tasks` или `showDone` компонент перерисуется, и `visible` с
+          `doneCount` посчитаются заново. Рассинхронизироваться им просто не с чем.
+
+          ## Почему лишнее состояние вредно
+
+          Если хранить `visible` в отдельном `useState`, его придётся обновлять вручную при
+          каждом изменении задач и фильтра. Достаточно забыть один случай — и на экране будет
+          устаревший список. Кроме того, синхронизация через `useEffect` даёт лишний рендер:
+          сначала React рисует старые данные, потом эффект обновляет состояние, и компонент
+          рисуется ещё раз.
+
+          ## А как же производительность?
+
+          Фильтрация и сортировка сотен элементов занимают доли миллисекунды — для обычных
+          интерфейсов это не проблема. Если вычисление действительно тяжёлое, его можно
+          закешировать хуком `useMemo`:
+
+          ```jsx
+          const visible = useMemo(() => expensiveFilter(tasks, query), [tasks, query]);
+          ```
+
+          `useMemo` пересчитает значение, только когда изменится что-то из зависимостей. Но
+          начинайте всегда с простого вычисления в рендере и добавляйте `useMemo`, лишь когда
+          видите реальную проблему.
+
+          ## Типичная ошибка
+
+          Синхронизировать состояние эффектом:
+
+          ```jsx
+          const [filtered, setFiltered] = useState([]);
+          useEffect(() => {
+            setFiltered(items.filter((i) => i.name.includes(query)));
+          }, [items, query]);
+          ```
+
+          Код длиннее, работает медленнее и на первом рендере показывает пустой список. Замените
+          всё одной строкой: `const filtered = items.filter((i) => i.name.includes(query));`.
+        quiz:
+          - question: В состоянии лежат items и query. Как правильно получить отфильтрованный список?
+            options:
+              - Хранить его в третьем useState и обновлять в useEffect
+              - Вычислять во время рендера из items и query
+              - Хранить в глобальной переменной
+            answer: 1
+            explanation: Производное значение считают в рендере — оно всегда согласовано с исходными данными.
+          - question: Для чего нужен useMemo?
+            options:
+              - Чтобы не пересчитывать тяжёлое значение, пока не изменились зависимости
+              - Чтобы запускать код после рендера
+              - Чтобы хранить изменяемое состояние
+            answer: 0
+            explanation: useMemo кеширует результат вычисления между рендерами.
+          - question: Какой недостаток у синхронизации состояния через useEffect?
+            options:
+              - Никаких недостатков нет
+              - Лишний рендер и риск показать устаревшие данные
+              - Так нельзя писать — будет ошибка компиляции
+            answer: 1
+            explanation: Сначала отрисуются старые данные, а затем эффект вызовет ещё один рендер.
+        task:
+          title: Поиск по каталогу
+          language: react
+          difficulty: medium
+          minutes: 25
+          statement: |
+            Напишите компонент `ProductSearch({ products })`. Каждый товар — объект
+            `{ id, name, price, inStock }`. В состоянии храните только то, что вводит
+            пользователь; список, который нужно показать, вычисляйте при рендере.
+
+            Элементы управления:
+
+            * `<input class="search">` — поиск по названию без учёта регистра и пробелов по
+              краям запроса;
+            * `<select class="sort">` с вариантами `default` (порядок как в `products`),
+              `price-asc` (сначала дешёвые) и `price-desc` (сначала дорогие);
+            * `<button class="stock-toggle">Только в наличии</button>` — включает и выключает
+              фильтр по `inStock`; во включённом состоянии у кнопки есть класс `active`.
+
+            Вывод:
+
+            * `<p class="count">Найдено: N</p>`;
+            * `<ul class="results">` с элементами `<li>` вида `Какао — 320 ₽`;
+            * если ничего не найдено, вместо списка — `<p class="empty">Ничего не найдено</p>`.
+
+            Исходный массив `products` менять нельзя.
+          starter: |
+            import { useState } from "react";
+
+            export function ProductSearch({ products }) {
+              const [query, setQuery] = useState("");
+              return (
+                <div className="product-search">
+                  <input className="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+                  <select className="sort">
+                    <option value="default">Как в каталоге</option>
+                    <option value="price-asc">Сначала дешёвые</option>
+                    <option value="price-desc">Сначала дорогие</option>
+                  </select>
+                  <button className="stock-toggle">Только в наличии</button>
+                  <p className="count">Найдено: {products.length}</p>
+                  <ul className="results">
+                    {products.map((p) => <li key={p.id}>{p.name} — {p.price} ₽</li>)}
+                  </ul>
+                </div>
+              );
+            }
+          solution: |
+            import { useState } from "react";
+
+            export function ProductSearch({ products = [] }) {
+              const [query, setQuery] = useState("");
+              const [sort, setSort] = useState("default");
+              const [onlyInStock, setOnlyInStock] = useState(false);
+
+              const needle = query.trim().toLowerCase();
+              let visible = products.filter(
+                (p) => p.name.toLowerCase().includes(needle) && (!onlyInStock || p.inStock),
+              );
+              if (sort === "price-asc") visible = [...visible].sort((a, b) => a.price - b.price);
+              if (sort === "price-desc") visible = [...visible].sort((a, b) => b.price - a.price);
+
+              return (
+                <div className="product-search">
+                  <input className="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+                  <select className="sort" value={sort} onChange={(e) => setSort(e.target.value)}>
+                    <option value="default">Как в каталоге</option>
+                    <option value="price-asc">Сначала дешёвые</option>
+                    <option value="price-desc">Сначала дорогие</option>
+                  </select>
+                  <button
+                    className={onlyInStock ? "stock-toggle active" : "stock-toggle"}
+                    onClick={() => setOnlyInStock((v) => !v)}
+                  >
+                    Только в наличии
+                  </button>
+                  <p className="count">Найдено: {visible.length}</p>
+                  {visible.length === 0 ? (
+                    <p className="empty">Ничего не найдено</p>
+                  ) : (
+                    <ul className="results">
+                      {visible.map((p) => <li key={p.id}>{p.name} — {p.price} ₽</li>)}
+                    </ul>
+                  )}
+                </div>
+              );
+            }
+          hints:
+            - Какие три значения вводит пользователь? Всё остальное можно получить из них и `products`.
+            - "Храните в состоянии `query`, способ сортировки и флаг «только в наличии». Список `visible` получите через `filter`, затем при необходимости отсортируйте."
+            - "Перед `sort` сделайте копию `[...visible]`, чтобы не изменить props. Для `select` используйте `value` и `onChange`, как у `input`."
+          tags: [состояние, производные-значения]
+          spec: {mode: render, component: ProductSearch}
+          tests:
+            - name: Весь каталог
+              props: &catalog
+                products:
+                  - {id: 1, name: "Чай зелёный", price: 240, inStock: true}
+                  - {id: 2, name: "Кофе в зёрнах", price: 890, inStock: false}
+                  - {id: 3, name: "Чай чёрный", price: 180, inStock: true}
+                  - {id: 4, name: "Какао", price: 320, inStock: true}
+              checks:
+                - {selector: ".results li", count: 4, message: "Без фильтров видны все товары"}
+                - {selector: ".count", text: "Найдено: 4", message: "Счётчик «Найдено: 4»"}
+                - {selector: ".results li", text: "Чай зелёный — 240 ₽", message: "Формат строки «Название — цена ₽», порядок как в каталоге"}
+            - name: Поиск
+              props: *catalog
+              events:
+                - {type: input, selector: ".search", value: "чай"}
+              checks:
+                - {selector: ".results li", count: 2, message: "Найдены два чая"}
+                - {selector: ".count", text: "Найдено: 2", message: "Счётчик учитывает поиск"}
+            - name: Сортировка по возрастанию цены
+              props: *catalog
+              events:
+                - {type: change, selector: ".sort", value: "price-asc"}
+              checks:
+                - {selector: ".results li", text: "Чай чёрный — 180 ₽", message: "Первым идёт самый дешёвый товар"}
+                - {selector: ".results li:nth-of-type(4)", text: "Кофе в зёрнах — 890 ₽", message: "Последним — самый дорогой"}
+            - name: Только в наличии
+              props: *catalog
+              events:
+                - {type: click, selector: ".stock-toggle"}
+              checks:
+                - {selector: ".results li", count: 3, message: "Товары не в наличии скрыты"}
+                - {selector: ".stock-toggle", has_class: active, message: "У включённого фильтра класс active"}
+            - name: Ничего не найдено
+              hidden: true
+              props: *catalog
+              events:
+                - {type: input, selector: ".search", value: "мёд"}
+              checks:
+                - {selector: ".empty", text: "Ничего не найдено", message: "Показывается «Ничего не найдено»"}
+                - {selector: ".results", exists: false, message: "Пустой список не выводится"}
+                - {selector: ".count", text: "Найдено: 0", message: "Счётчик «Найдено: 0»"}
+            - name: Все фильтры вместе
+              hidden: true
+              props: *catalog
+              events:
+                - {type: input, selector: ".search", value: "  ЧАЙ "}
+                - {type: change, selector: ".sort", value: "price-desc"}
+                - {type: click, selector: ".stock-toggle"}
+                - {type: click, selector: ".stock-toggle"}
+              checks:
+                - {selector: ".results li", count: 2, message: "Поиск без учёта регистра и пробелов по краям"}
+                - {selector: ".results li", text: "Чай зелёный — 240 ₽", message: "По убыванию цены первым идёт зелёный чай"}
+                - {selector: ".stock-toggle.active", exists: false, message: "Повторный клик выключает фильтр"}
+
+      - slug: use-reducer
+        title: "useReducer: вся логика в одном месте"
+        minutes: 20
+        xp: 10
+        theory: |
+          ## Когда useState становится тесно
+
+          Представьте корзину: товары можно добавлять, убирать по одному, удалять целиком и
+          очищать. Если раскидать эту логику по обработчикам с `setItems`, код быстро станет
+          запутанным. Хук `useReducer` позволяет собрать все правила изменения состояния в
+          одной функции — **редьюсере**.
+
+          ```jsx
+          function counterReducer(state, action) {
+            switch (action.type) {
+              case "increment":
+                return { ...state, count: state.count + action.step };
+              case "reset":
+                return { ...state, count: 0 };
+              default:
+                return state;
+            }
+          }
+          ```
+
+          Редьюсер получает текущее состояние и **действие** (action) — объект с полем `type` и
+          любыми дополнительными данными — и возвращает новое состояние.
+
+          ## Подключение к компоненту
+
+          ```jsx
+          import { useReducer } from "react";
+
+          export function Counter() {
+            const [state, dispatch] = useReducer(counterReducer, { count: 0 });
+            return (
+              <>
+                <p>{state.count}</p>
+                <button onClick={() => dispatch({ type: "increment", step: 5 })}>+5</button>
+                <button onClick={() => dispatch({ type: "reset" })}>Сброс</button>
+              </>
+            );
+          }
+          ```
+
+          `dispatch` — функция, которая отправляет действие в редьюсер. Компонент описывает,
+          **что произошло** («нажали +5»), а редьюсер решает, **как изменится состояние**.
+
+          ## Правила редьюсера
+
+          * **Чистота.** Редьюсер не меняет `state` на месте, не делает запросов и не трогает
+            DOM. Он только возвращает новый объект. Используйте spread, `map` и `filter`.
+          * **Неизвестное действие** — вернуть `state` без изменений.
+          * **Сохраняйте остальные поля.** Если в состоянии есть поля, которые действие не
+            затрагивает, копируйте их через `...state`.
+
+          Большой плюс чистого редьюсера — его легко тестировать отдельно от интерфейса: это
+          обычная функция, которой передают состояние и действие и смотрят на результат.
+
+          ## useState или useReducer?
+
+          Для одного-двух независимых значений хватит `useState`. `useReducer` выгоден, когда
+          обновлений много, они связаны между собой или следующее состояние сложно вычисляется
+          из предыдущего.
+
+          ## Типичная ошибка
+
+          Мутировать состояние в редьюсере:
+
+          ```jsx
+          case "add":
+            state.items.push(action.item);
+            return state;
+          ```
+
+          Редьюсер вернул ту же ссылку, поэтому React не перерисует компонент. К тому же
+          мутация меняет и «старое» состояние, что ломает отладку. Правильно:
+          `return { ...state, items: [...state.items, action.item] };`.
+        quiz:
+          - question: Что возвращает useReducer?
+            options:
+              - Только текущее состояние
+              - Пару [состояние, dispatch]
+              - Редьюсер с привязанным состоянием
+            answer: 1
+            explanation: Как и useState, useReducer возвращает пару — состояние и функцию отправки действий.
+          - question: Что должен вернуть редьюсер для неизвестного типа действия?
+            options: ["undefined", "Пустой объект", "Текущее состояние без изменений"]
+            answer: 2
+            explanation: Неизвестное действие не должно ломать состояние, поэтому возвращаем его как есть.
+          - question: Можно ли в редьюсере вызывать fetch или менять DOM?
+            options: ["Да, это удобное место", "Нет, редьюсер должен быть чистой функцией"]
+            answer: 1
+            explanation: Редьюсер только вычисляет новое состояние; побочные действия делают в обработчиках или эффектах.
+        task:
+          title: Редьюсер корзины
+          language: react
+          difficulty: medium
+          minutes: 20
+          statement: |
+            Напишите функцию `cartReducer(state, action)` для корзины интернет-магазина.
+            Состояние — объект `{ items: [...] }`, каждый товар — `{ id, title, price, qty }`.
+            В состоянии могут быть и другие поля (например, `promo`) — их нужно сохранять.
+
+            Действия:
+
+            | Действие | Что делает |
+            | --- | --- |
+            | `{ type: "add", item: { id, title, price } }` | если товара нет — добавляет его в конец с `qty: 1`, иначе увеличивает `qty` на 1 |
+            | `{ type: "decrement", id }` | уменьшает `qty` на 1; при нуле товар удаляется |
+            | `{ type: "remove", id }` | удаляет товар целиком |
+            | `{ type: "clear" }` | очищает список товаров |
+
+            Для неизвестного действия и для товара, которого нет в корзине, верните состояние
+            без изменений. Не мутируйте `state` — возвращайте новые объекты.
+          starter: |
+            export function cartReducer(state, action) {
+              switch (action.type) {
+                default:
+                  return state;
+              }
+            }
+          solution: |
+            export function cartReducer(state, action) {
+              switch (action.type) {
+                case "add": {
+                  const exists = state.items.some((item) => item.id === action.item.id);
+                  const items = exists
+                    ? state.items.map((item) =>
+                        item.id === action.item.id ? { ...item, qty: item.qty + 1 } : item,
+                      )
+                    : [...state.items, { ...action.item, qty: 1 }];
+                  return { ...state, items };
+                }
+                case "decrement": {
+                  if (!state.items.some((item) => item.id === action.id)) return state;
+                  const items = state.items
+                    .map((item) => (item.id === action.id ? { ...item, qty: item.qty - 1 } : item))
+                    .filter((item) => item.qty > 0);
+                  return { ...state, items };
+                }
+                case "remove":
+                  return { ...state, items: state.items.filter((item) => item.id !== action.id) };
+                case "clear":
+                  return { ...state, items: [] };
+                default:
+                  return state;
+              }
+            }
+          hints:
+            - Какие методы массивов позволяют получить изменённую копию списка, не трогая исходный?
+            - "Для `add` сначала выясните через `some`, есть ли товар; дальше — `map` с увеличением `qty` или добавление в конец через spread."
+            - "Каждую ветку завершайте `return { ...state, items: ... }`, чтобы сохранить остальные поля. В `decrement` после `map` уберите товары с нулевым количеством через `filter`."
+          tags: [useReducer, иммутабельность]
+          spec: {mode: function, function: cartReducer}
+          tests:
+            - name: Добавить новый товар
+              args: [{items: []}, {type: add, item: {id: 1, title: "Книга", price: 500}}]
+              expected: {items: [{id: 1, title: "Книга", price: 500, qty: 1}]}
+            - name: Добавить существующий товар
+              args: [{items: [{id: 1, title: "Книга", price: 500, qty: 1}]}, {type: add, item: {id: 1, title: "Книга", price: 500}}]
+              expected: {items: [{id: 1, title: "Книга", price: 500, qty: 2}]}
+            - name: Уменьшить до нуля
+              args: [{items: [{id: 1, title: "Книга", price: 500, qty: 1}, {id: 2, title: "Ручка", price: 50, qty: 3}]}, {type: decrement, id: 1}]
+              expected: {items: [{id: 2, title: "Ручка", price: 50, qty: 3}]}
+            - name: Удалить и сохранить другие поля
+              args: [{promo: "SALE", items: [{id: 1, title: "Книга", price: 500, qty: 2}, {id: 2, title: "Ручка", price: 50, qty: 3}]}, {type: remove, id: 2}]
+              expected: {promo: "SALE", items: [{id: 1, title: "Книга", price: 500, qty: 2}]}
+            - name: Неизвестное действие и чужой id
+              hidden: true
+              args: [{items: [{id: 1, title: "Книга", price: 500, qty: 2}]}, {type: decrement, id: 99}]
+              expected: {items: [{id: 1, title: "Книга", price: 500, qty: 2}]}
+            - name: Очистка с промокодом
+              hidden: true
+              args: [{promo: "WINTER", items: [{id: 3, title: "Лампа", price: 1200, qty: 1}]}, {type: clear}]
+              expected: {promo: "WINTER", items: []}
+
+  - title: Архитектура компонентов
+    description: Композиция через children и собственные хуки.
+    lessons:
+      - slug: composition
+        title: Композиция и children
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Компоненты-обёртки
+
+          Часто нужен компонент, который задаёт рамку, а содержимое получает снаружи: карточка,
+          модальное окно, раскладка страницы. Для этого есть специальный prop `children` — всё,
+          что написано между открывающим и закрывающим тегом компонента.
+
+          ```jsx
+          function Card({ title, children }) {
+            return (
+              <div className="card">
+                <h3>{title}</h3>
+                <div className="card-body">{children}</div>
+              </div>
+            );
+          }
+
+          export function Profile() {
+            return (
+              <Card title="О себе">
+                <p>Люблю React и горы.</p>
+                <a href="/contacts">Связаться</a>
+              </Card>
+            );
+          }
+          ```
+
+          `Card` ничего не знает о том, что внутри: это может быть текст, форма или другой
+          компонент. Такой приём называется **композицией**.
+
+          ## Несколько «слотов»
+
+          Если мест для вставки несколько, их передают обычными props — JSX можно положить в
+          prop так же, как строку:
+
+          ```jsx
+          <Layout
+            sidebar={<Menu />}
+            header={<h1>Панель управления</h1>}
+          >
+            <Dashboard />
+          </Layout>
+          ```
+
+          ## children или обычный prop?
+
+          Используйте `children`, когда у компонента одно главное место для содержимого и его
+          естественно писать между тегами — как текст внутри кнопки или абзацы внутри карточки.
+          Обычные props подходят для коротких дополнительных частей: заголовка, иконки, подвала.
+          Помните, что `children` может быть чем угодно: строкой, одним элементом, массивом
+          элементов или вообще отсутствовать. Поэтому компонент-обёртка должен спокойно
+          работать и без содержимого — например, показывать заглушку.
+
+          ## Специализация через композицию
+
+          Вместо того чтобы добавлять в универсальный компонент всё новые флаги, создают
+          маленькие специализированные компоненты поверх общего:
+
+          ```jsx
+          function DangerCard({ children }) {
+            return <Card title="Внимание">{children}</Card>;
+          }
+          ```
+
+          Это уменьшает количество props и делает код понятнее: `<DangerCard>` читается лучше,
+          чем `<Card variant="danger" icon="warn" title="Внимание">`.
+
+          ## Композиция против «пробрасывания» props
+
+          Если данные нужны глубоко внутри, их приходится передавать через несколько уровней
+          компонентов, которым они сами не нужны. Композиция часто решает это проще контекста:
+          родитель сам создаёт нужный элемент с данными и передаёт его готовым через `children`
+          или слот.
+
+          ## Типичная ошибка
+
+          Забыть вывести `children`:
+
+          ```jsx
+          function Card({ title }) {
+            return <div className="card"><h3>{title}</h3></div>;
+          }
+          ```
+
+          Содержимое, переданное между тегами `<Card>...</Card>`, молча пропадёт: React не
+          выдаст ни ошибки, ни предупреждения. Если компонент задуман как обёртка, проверьте,
+          что `children` деструктурирован и вставлен в разметку.
+        quiz:
+          - question: Что попадает в prop children?
+            options:
+              - Содержимое между открывающим и закрывающим тегом компонента
+              - Дочерние компоненты, объявленные в том же файле
+              - Все props компонента
+            answer: 0
+            explanation: children — это то, что вложено внутрь тега компонента при его использовании.
+          - question: Можно ли передать JSX через обычный prop, например sidebar={<Menu />}?
+            options: ["Да, JSX — это обычное значение", "Нет, только через children"]
+            answer: 0
+            explanation: Элемент JSX — это объект, его можно передать в любой prop.
+          - question: Что будет, если компонент-обёртка не выводит children?
+            options:
+              - children отрисуется после компонента
+              - React покажет ошибку
+              - Вложенное содержимое молча не отрисуется
+            answer: 2
+            explanation: React не проверяет, использован ли children, — содержимое просто потеряется.
+        task:
+          title: Панель с содержимым
+          language: react
+          difficulty: easy
+          minutes: 15
+          statement: |
+            Напишите два компонента.
+
+            **`Panel({ title, footer, variant, children })`** — универсальная панель:
+
+            ```html
+            <section class="panel panel--info">
+              <header class="panel-header"><h3>Заголовок</h3></header>
+              <div class="panel-body">…содержимое children…</div>
+              <footer class="panel-footer">…footer…</footer>
+            </section>
+            ```
+
+            * `variant` по умолчанию `info`, класс — `panel--<variant>`.
+            * `footer` выводится, только если передан.
+            * Если `children` пустой, в `panel-body` показывается `<p class="panel-empty">Пусто</p>`.
+
+            **`ErrorPanel({ message })`** — специализированная панель: `Panel` с заголовком
+            `Ошибка`, вариантом `error` и `message` в качестве содержимого.
+
+            В тестах `children` передаётся обычной строкой, но ваш код должен работать и с JSX.
+          starter: |
+            export function Panel({ title, footer, variant, children }) {
+              return (
+                <section className="panel">
+                  <header className="panel-header"><h3>{title}</h3></header>
+                  <div className="panel-body"></div>
+                </section>
+              );
+            }
+
+            export function ErrorPanel({ message }) {
+              return null;
+            }
+          solution: |
+            export function Panel({ title, footer, variant = "info", children }) {
+              return (
+                <section className={`panel panel--${variant}`}>
+                  <header className="panel-header"><h3>{title}</h3></header>
+                  <div className="panel-body">
+                    {children ? children : <p className="panel-empty">Пусто</p>}
+                  </div>
+                  {footer && <footer className="panel-footer">{footer}</footer>}
+                </section>
+              );
+            }
+
+            export function ErrorPanel({ message }) {
+              return (
+                <Panel title="Ошибка" variant="error">
+                  {message}
+                </Panel>
+              );
+            }
+          hints:
+            - Где в разметке панели должно оказаться то, что передали между тегами `<Panel>...</Panel>`?
+            - "Выведите `children` внутри `div.panel-body`, а класс соберите шаблонной строкой из `variant` со значением по умолчанию."
+            - "`ErrorPanel` не рисует разметку сам — он возвращает `<Panel title=\"Ошибка\" variant=\"error\">` и кладёт `message` между тегами."
+          tags: [композиция, children]
+          spec: {mode: render, component: Panel}
+          tests:
+            - name: Панель с содержимым
+              props: {title: "Заметка", children: "Купить хлеб"}
+              checks:
+                - {selector: ".panel-header h3", text: "Заметка", message: "Заголовок в header > h3"}
+                - {selector: ".panel-body", text: "Купить хлеб", message: "children выводится в .panel-body"}
+                - {selector: "section.panel", has_class: panel--info, message: "Вариант по умолчанию — panel--info"}
+                - {selector: ".panel-footer", exists: false, message: "Без footer подвала нет"}
+            - name: Подвал и вариант
+              props: {title: "Сборка", children: "Тесты прошли", footer: "Обновлено 5 минут назад", variant: "success"}
+              checks:
+                - {selector: ".panel-footer", text: "Обновлено 5 минут назад", message: "footer выводится в .panel-footer"}
+                - {selector: "section.panel", has_class: panel--success, message: "Класс строится из variant"}
+            - name: Специализированная панель
+              component: ErrorPanel
+              props: {message: "Сервер не отвечает"}
+              checks:
+                - {selector: "section.panel", has_class: panel--error, message: "ErrorPanel использует вариант error"}
+                - {selector: "h3", text: "Ошибка", message: "Заголовок ErrorPanel — «Ошибка»"}
+                - {selector: ".panel-body", text: "Сервер не отвечает", message: "message попадает в тело панели"}
+            - name: Пустая панель
+              hidden: true
+              props: {title: "Входящие"}
+              checks:
+                - {selector: ".panel-empty", text: "Пусто", message: "Без children показывается «Пусто»"}
+            - name: Пустая строка в children
+              hidden: true
+              props: {title: "Черновик", children: ""}
+              checks:
+                - {selector: ".panel-empty", exists: true, message: "Пустая строка тоже считается отсутствием содержимого"}
+
+      - slug: custom-hooks
+        title: Свои хуки
+        minutes: 20
+        xp: 10
+        theory: |
+          ## Повторяющаяся логика
+
+          Допустим, в приложении несколько выпадающих меню, модальных окон и спойлеров. В каждом
+          одно и то же: булево состояние и функции «открыть», «закрыть», «переключить». Такую
+          логику можно вынести в **собственный хук** — функцию, имя которой начинается с `use`
+          и которая внутри вызывает другие хуки.
+
+          ```jsx
+          import { useState } from "react";
+
+          export function useToggle(initial = false) {
+            const [on, setOn] = useState(initial);
+            const toggle = () => setOn((v) => !v);
+            const close = () => setOn(false);
+            return { on, toggle, close };
+          }
+
+          export function Spoiler({ children }) {
+            const { on, toggle } = useToggle();
+            return (
+              <div>
+                <button onClick={toggle}>{on ? "Скрыть" : "Показать"}</button>
+                {on && <div className="spoiler-body">{children}</div>}
+              </div>
+            );
+          }
+          ```
+
+          Хук возвращает то, что удобно компоненту: объект, массив или одно значение. Объект
+          удобен, когда полей много и важны имена; массив — когда их два и вызывающий код
+          захочет переименовать их, как в `useState`.
+
+          ## Каждый вызов — своё состояние
+
+          Хук делит **логику**, а не данные. Если два компонента вызывают `useToggle`, у каждого
+          будет собственное значение `on`. Чтобы разделить данные, по-прежнему нужен общий
+          родитель или контекст.
+
+          ## Правила хуков
+
+          1. Вызывайте хуки только на верхнем уровне компонента или другого хука — не внутри
+             условий, циклов и вложенных функций.
+          2. Вызывайте их только из компонентов и других хуков, а не из обычных функций.
+          3. Начинайте имя с `use` — по этому признаку React и линтер узнают хук.
+
+          React различает хуки по порядку вызова. Если в одном рендере хук вызвался, а в
+          другом — нет, порядок собьётся, и значения перепутаются.
+
+          ## Как тестировать хук
+
+          Хук нельзя вызвать вне компонента, поэтому его проверяют через небольшой
+          демонстрационный компонент, который использует хук и показывает результат. Именно так
+          устроена задача этого урока.
+
+          ## Типичная ошибка
+
+          Вызывать хук условно:
+
+          ```jsx
+          function Profile({ user }) {
+            if (!user) return <p>Гость</p>;
+            const { on, toggle } = useToggle();   // ошибка: хук после раннего return
+          }
+          ```
+
+          При первом рендере без пользователя хук не вызовется, а при следующем — вызовется, и
+          React сообщит о нарушении правил хуков. Переносите все вызовы хуков в начало
+          компонента, до любых условий и `return`.
+        quiz:
+          - question: Что из этого может быть собственным хуком?
+            options: ["function useCart()", "function CartHook()", "function toggleState()"]
+            answer: 0
+            explanation: Имя хука должно начинаться с use — по нему React и инструменты узнают хук.
+          - question: Два компонента вызывают один и тот же хук useToggle. Общее ли у них состояние?
+            options: ["Да, хук хранит одно значение на всех", "Нет, у каждого вызова своё состояние"]
+            answer: 1
+            explanation: Хук переиспользует логику, а состояние создаётся отдельно для каждого компонента.
+          - question: Почему нельзя вызывать хук внутри if?
+            options:
+              - Это медленно
+              - React различает хуки по порядку вызова, и он может сбиться между рендерами
+              - Хуки не работают с булевыми значениями
+            answer: 1
+            explanation: Порядок вызовов хуков должен быть одинаковым при каждом рендере.
+        task:
+          title: Хук с отменой действий
+          language: react
+          difficulty: medium
+          minutes: 20
+          statement: |
+            Напишите хук `useHistory(initial)`, который хранит значение и историю его изменений.
+            Он возвращает объект:
+
+            * `value` — текущее значение;
+            * `set(next)` — записывает новое значение, а прежнее кладёт в историю;
+            * `undo()` — возвращает предыдущее значение; если истории нет, ничего не делает;
+            * `canUndo` — `true`, если есть что отменять.
+
+            Компонент `HistoryDemo` уже написан в заготовке — менять его не нужно. Проверка
+            нажимает его кнопки `.inc` (+1), `.double` (×2) и `.undo` и смотрит на `.value`.
+          starter: |
+            import { useState } from "react";
+
+            export function useHistory(initial) {
+              // верните { value, set, undo, canUndo }
+              return { value: initial, set() {}, undo() {}, canUndo: false };
+            }
+
+            export function HistoryDemo({ start = 1 }) {
+              const { value, set, undo, canUndo } = useHistory(start);
+              return (
+                <div className="history-demo">
+                  <p className="value">{value}</p>
+                  <button className="inc" onClick={() => set(value + 1)}>+1</button>
+                  <button className="double" onClick={() => set(value * 2)}>×2</button>
+                  <button className="undo" onClick={undo} disabled={!canUndo}>Отменить</button>
+                </div>
+              );
+            }
+          solution: |
+            import { useState } from "react";
+
+            export function useHistory(initial) {
+              const [state, setState] = useState({ past: [], value: initial });
+
+              function set(next) {
+                setState((s) => ({ past: [...s.past, s.value], value: next }));
+              }
+
+              function undo() {
+                setState((s) => {
+                  if (s.past.length === 0) return s;
+                  return { past: s.past.slice(0, -1), value: s.past[s.past.length - 1] };
+                });
+              }
+
+              return { value: state.value, set, undo, canUndo: state.past.length > 0 };
+            }
+
+            export function HistoryDemo({ start = 1 }) {
+              const { value, set, undo, canUndo } = useHistory(start);
+              return (
+                <div className="history-demo">
+                  <p className="value">{value}</p>
+                  <button className="inc" onClick={() => set(value + 1)}>+1</button>
+                  <button className="double" onClick={() => set(value * 2)}>×2</button>
+                  <button className="undo" onClick={undo} disabled={!canUndo}>Отменить</button>
+                </div>
+              );
+            }
+          hints:
+            - Что нужно хранить, кроме текущего значения, чтобы уметь возвращаться назад?
+            - "Храните в одном `useState` объект `{ past, value }`, где `past` — массив прежних значений. `canUndo` вычисляется из длины `past`."
+            - "В `set` переносите текущее `value` в конец `past`; в `undo` берите последний элемент `past` как новое значение, а сам `past` укорачивайте через `slice(0, -1)`."
+          tags: [хуки, useState]
+          spec: {mode: render, component: HistoryDemo}
+          tests:
+            - name: Начальное значение
+              props: {start: 1}
+              checks:
+                - {selector: ".value", text: "1", message: "Сначала показывается start"}
+                - {selector: "button.undo[disabled]", exists: true, message: "Отменять пока нечего — кнопка заблокирована"}
+            - name: Два действия
+              props: {start: 1}
+              events:
+                - {type: click, selector: ".inc"}
+                - {type: click, selector: ".double"}
+              checks:
+                - {selector: ".value", text: "4", message: "(1 + 1) × 2 = 4"}
+                - {selector: "button.undo[disabled]", exists: false, message: "После изменений отмена доступна"}
+            - name: Отмена одного шага
+              props: {start: 1}
+              events:
+                - {type: click, selector: ".inc"}
+                - {type: click, selector: ".double"}
+                - {type: click, selector: ".undo"}
+              checks:
+                - {selector: ".value", text: "2", message: "undo возвращает значение до последнего действия"}
+            - name: Отмена до самого начала
+              props: {start: 5}
+              events:
+                - {type: click, selector: ".double"}
+                - {type: click, selector: ".double"}
+                - {type: click, selector: ".undo"}
+                - {type: click, selector: ".undo"}
+              checks:
+                - {selector: ".value", text: "5", message: "Две отмены возвращают к start"}
+                - {selector: "button.undo[disabled]", exists: true, message: "История закончилась — кнопка снова заблокирована"}
+            - name: Лишняя отмена
+              hidden: true
+              props: {start: 3}
+              events:
+                - {type: click, selector: ".inc"}
+                - {type: click, selector: ".undo"}
+                - {type: click, selector: ".undo"}
+              checks:
+                - {selector: ".value", text: "3", message: "Лишний undo ничего не ломает"}

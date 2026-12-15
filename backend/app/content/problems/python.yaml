@@ -1,0 +1,403 @@
+problems:
+  - slug: chat-top-words
+    title: Самые частые слова в чате
+    language: python
+    difficulty: easy
+    category: python
+    interview: true
+    minutes: 15
+    tags: [строки, Counter, сортировка]
+    statement: |
+      Модератор учебного чата хочет видеть, о чём чаще всего пишут студенты. Ему нужна
+      функция `top_words(text, n)`, которая возвращает `n` самых частых слов сообщения.
+
+      Правила:
+
+      * словом считается непрерывная последовательность **букв** (латиница, кириллица);
+        цифры, знаки препинания, пробелы и `_` слова разделяют;
+      * регистр не важен: слова приводятся к нижнему регистру;
+      * результат — список пар `[слово, количество]`, по убыванию количества, а при равенстве
+        — по алфавиту (обычное сравнение строк);
+      * если различных слов меньше `n`, верните все.
+
+      **Пример**
+
+      ```python
+      top_words("Привет, мир! Привет всем. Мир — дом.", 2)
+      # [["мир", 2], ["привет", 2]]
+      ```
+
+      Подсказка по инструментам: `re.findall`, `collections.Counter`, `sorted` с ключом.
+      Кортежи в ответе тоже подойдут — проверка превратит их в списки.
+    starter: |
+      def top_words(text, n):
+          pass
+    solution: |
+      import re
+      from collections import Counter
+
+
+      def top_words(text, n):
+          words = re.findall(r"[^\W\d_]+", text.lower())
+          counts = Counter(words)
+          ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+          return [[word, count] for word, count in ranked[:n]]
+    hints:
+      - "Разбейте задачу на три шага: достать слова, посчитать их, упорядочить. Какой инструмент Python подходит для каждого шага?"
+      - "Регулярное выражение [^\\W\\d_]+ находит последовательности букв: \\w без цифр и подчёркивания. Счёт удобно вести через collections.Counter."
+      - "Отсортируйте пары (слово, количество) ключом lambda p: (-p[1], p[0]) — минус даёт убывание по количеству, второе поле упорядочивает по алфавиту. Затем возьмите срез [:n]."
+    spec:
+      function: top_words
+    tests:
+      - {args: ["Привет, мир! Привет всем. Мир — дом.", 2], expected: [["мир", 2], ["привет", 2]]}
+      - {args: ["a b c a b a", 5], expected: [["a", 3], ["b", 2], ["c", 1]]}
+      - {args: ["", 3], expected: []}
+      - {name: Цифры и подчёркивания разделяют, args: ["Код2025 код_ревью КОД", 1], expected: [["код", 3]], hidden: true}
+      - {name: Апостроф, args: ["Don't stop", 3], expected: [["don", 1], ["stop", 1], ["t", 1]], hidden: true}
+      - {name: Ноль слов, args: ["один два", 0], expected: [], hidden: true}
+
+  - slug: group-by-initial
+    title: Алфавитный указатель гостей
+    language: python
+    difficulty: easy
+    category: python
+    interview: false
+    minutes: 10
+    tags: [словари, множества, строки]
+    statement: |
+      Организатор конференции печатает бейджи и раскладывает их по ящикам с буквами. Нужна
+      функция `group_by_initial(names)`, которая превращает список имён в словарь:
+
+      * ключ — первая буква имени в **верхнем регистре**;
+      * значение — отсортированный список **различных** имён на эту букву;
+      * пробелы по краям имени отбрасываются, пустые строки пропускаются.
+
+      **Пример**
+
+      ```python
+      group_by_initial(["Анна", "Борис", "алексей", "Белла", "Анна"])
+      # {"А": ["Анна", "алексей"], "Б": ["Белла", "Борис"]}
+      ```
+
+      Сортировка — обычная `sorted` (заглавные буквы идут раньше строчных). Порядок ключей в
+      словаре не важен.
+    starter: |
+      def group_by_initial(names):
+          pass
+    solution: |
+      from collections import defaultdict
+
+
+      def group_by_initial(names):
+          groups = defaultdict(set)
+          for raw in names:
+              name = raw.strip()
+              if name:
+                  groups[name[0].upper()].add(name)
+          return {letter: sorted(group) for letter, group in groups.items()}
+    hints:
+      - "Какая структура данных сама избавит от повторов имён?"
+      - "Соберите словарь «буква → множество имён» (удобно через collections.defaultdict(set)), а потом превратите каждое множество в отсортированный список."
+      - "Не забудьте strip() и проверку на пустую строку до того, как брать name[0]. Итоговый словарь удобно собрать dict comprehension."
+    spec:
+      function: group_by_initial
+    tests:
+      - {args: [["Анна", "Борис", "алексей", "Белла", "Анна"]], expected: {"А": ["Анна", "алексей"], "Б": ["Белла", "Борис"]}}
+      - {args: [["zoe", "Zed"]], expected: {"Z": ["Zed", "zoe"]}}
+      - {args: [[]], expected: {}}
+      - {name: Пробелы и пустые строки, args: [["  Ян ", "", "   ", "Ян"]], expected: {"Я": ["Ян"]}, hidden: true}
+      - {name: Разные алфавиты, args: [["Oleg", "Олег", "olga"]], expected: {"O": ["Oleg", "olga"], "О": ["Олег"]}, hidden: true}
+
+  - slug: flatten-config
+    title: Плоский конфиг
+    language: python
+    difficulty: medium
+    category: python
+    interview: true
+    minutes: 20
+    tags: [словари, рекурсия]
+    statement: |
+      Сервис читает настройки из вложенного JSON, а система переменных окружения понимает
+      только плоские ключи. Нужна функция `flatten(config)`, которая превращает вложенный
+      словарь в плоский: ключи вложенных уровней склеиваются через точку.
+
+      Правила:
+
+      * вложенный словарь раскрывается рекурсивно, на любую глубину;
+      * пустой вложенный словарь в результат не попадает;
+      * все остальные значения (числа, строки, `None`, списки — даже со словарями внутри)
+        переносятся как есть;
+      * исходный словарь менять нельзя.
+
+      **Пример**
+
+      ```python
+      flatten({"db": {"host": "localhost", "port": 5432}, "debug": True})
+      # {"db.host": "localhost", "db.port": 5432, "debug": True}
+      ```
+    starter: |
+      def flatten(config):
+          pass
+    solution: |
+      def flatten(config, prefix=""):
+          flat = {}
+          for key, value in config.items():
+              full = f"{prefix}.{key}" if prefix else key
+              if isinstance(value, dict):
+                  flat.update(flatten(value, full))
+              else:
+                  flat[full] = value
+          return flat
+    hints:
+      - "Что делать со значением, зависит от его типа. Какой случай сводится к той же задаче, только поменьше?"
+      - "Напишите рекурсию с дополнительным параметром prefix — путём от корня до текущего уровня."
+      - "Для каждой пары key, value: если value — словарь, объедините результат flatten(value, путь) с ответом (dict.update), иначе запишите value под ключом путь. Пустой словарь сам собой ничего не добавит."
+    spec:
+      function: flatten
+    tests:
+      - {args: [{"db": {"host": "localhost", "port": 5432}, "debug": true}], expected: {"db.host": "localhost", "db.port": 5432, "debug": true}}
+      - {args: [{"a": {"b": {"c": {"d": 1}}}}], expected: {"a.b.c.d": 1}}
+      - {args: [{}], expected: {}}
+      - {name: Пустые словари и списки, args: [{"a": {}, "b": [1, {"x": 2}]}], expected: {"b": [1, {"x": 2}]}, hidden: true}
+      - {name: Значения None, args: [{"x": null, "y": {"z": null}}], expected: {"x": null, "y.z": null}, hidden: true}
+      - {name: Соседние ветки, args: [{"log": {"level": "info", "file": {"path": "/tmp/a"}}, "port": 80}], expected: {"log.level": "info", "log.file.path": "/tmp/a", "port": 80}, hidden: true}
+
+  - slug: lazy-batches
+    title: Пачки для рассылки
+    language: python
+    difficulty: medium
+    category: python
+    interview: true
+    minutes: 20
+    tags: [генераторы, итераторы]
+    statement: |
+      Сервис рассылок отправляет письма пачками: почтовый провайдер принимает не больше
+      `size` адресов за один запрос. Адреса читаются из базы потоком, и их может быть очень
+      много — грузить всё в память нельзя.
+
+      Напишите **генератор** `batches(items, size)`, который принимает любой итерируемый
+      объект (список, итератор, даже бесконечный поток) и выдаёт списки по `size` элементов.
+      Последняя пачка может быть короче. Если `size < 1`, генератор должен выбросить
+      `ValueError` (сразу при вызове или на первой итерации — подходит и то, и другое).
+
+      **Пример**
+
+      ```python
+      list(batches([1, 2, 3, 4, 5], 2))
+      # [[1, 2], [3, 4], [5]]
+      ```
+
+      Генератор должен быть ленивым: для бесконечного потока первые пачки появляются сразу.
+
+      Проверка вызывает вспомогательную функцию `check_batches` из заготовки — не меняйте её.
+      Она передаёт в `batches` итератор (а не список, поэтому `len` и срезы не сработают) и
+      убеждается, что получился именно генератор.
+    starter: |
+      import inspect
+      import itertools
+
+
+      def batches(items, size):
+          pass
+
+
+      def check_batches(items, size):
+          """Эту функцию вызывает проверка. Не меняйте её."""
+          try:
+              source = itertools.count(1) if items is None else iter(items)
+              gen = batches(source, size)
+              if not inspect.isgenerator(gen):
+                  return "batches — не генератор"
+              if items is None:
+                  return [next(gen), next(gen)]
+              return list(gen)
+          except ValueError:
+              return "ValueError"
+    solution: |
+      import inspect
+      import itertools
+
+
+      def batches(items, size):
+          if size < 1:
+              raise ValueError("size должен быть не меньше 1")
+          batch = []
+          for item in items:
+              batch.append(item)
+              if len(batch) == size:
+                  yield batch
+                  batch = []
+          if batch:
+              yield batch
+
+
+      def check_batches(items, size):
+          """Эту функцию вызывает проверка. Не меняйте её."""
+          try:
+              source = itertools.count(1) if items is None else iter(items)
+              gen = batches(source, size)
+              if not inspect.isgenerator(gen):
+                  return "batches — не генератор"
+              if items is None:
+                  return [next(gen), next(gen)]
+              return list(gen)
+          except ValueError:
+              return "ValueError"
+    hints:
+      - "Чем функция с yield отличается от функции, которая собирает список и возвращает его целиком?"
+      - "Копите элементы в текущую пачку, проходя по items обычным for. Как только пачка заполнилась — отдайте её через yield и начните новую."
+      - "После цикла не забудьте отдать неполную последнюю пачку, если она не пустая. Проверку size < 1 с raise ValueError поставьте в самом начале."
+    spec:
+      function: check_batches
+    tests:
+      - {args: [[1, 2, 3, 4, 5], 2], expected: [[1, 2], [3, 4], [5]]}
+      - {args: [["a", "b", "c"], 3], expected: [["a", "b", "c"]]}
+      - {args: [[], 4], expected: []}
+      - {name: Бесконечный поток, args: [null, 3], expected: [[1, 2, 3], [4, 5, 6]], hidden: true}
+      - {name: Неверный размер, args: [[1, 2], 0], expected: "ValueError", hidden: true}
+      - {name: Пачка больше данных, args: [[1, 2, 3], 5], expected: [[1, 2, 3]], hidden: true}
+
+  - slug: work-log-durations
+    title: Табель с ошибками
+    language: python
+    difficulty: medium
+    category: python
+    interview: false
+    minutes: 20
+    tags: [исключения, регулярные выражения, строки]
+    statement: |
+      Фрилансеры записывают отработанное время в табель строками вроде `"1h 30m"`, `"45m"`
+      или `"2h"`. Иногда в табель попадает мусор, и бухгалтер хочет получить и сумму, и
+      список строк, которые не удалось разобрать.
+
+      Напишите две функции.
+
+      **`parse_duration(text)`** возвращает число минут или выбрасывает `ValueError`.
+      Корректная запись: необязательная часть `<число>h`, затем необязательные пробелы,
+      затем необязательная часть `<число>m`; хотя бы одна из частей должна быть. Пробелы по
+      краям строки допускаются. Буквы только строчные, число — неотрицательное целое без
+      знака; минут может быть больше 59 (`"90m"` — это 90 минут).
+
+      **`total_minutes(entries)`** принимает список строк и возвращает пару
+      `[сумма_минут, список_нераспознанных_строк]`. Используйте `parse_duration` и
+      обрабатывайте исключения через `try/except`, а не проверяйте формат второй раз.
+
+      **Пример**
+
+      ```python
+      total_minutes(["1h 30m", "45m", "abc", "2h"])
+      # [255, ["abc"]]
+      ```
+
+      Некорректные примеры: `""`, `"-5m"`, `"2H"`, `"30m 1h"` (часы после минут), `"1h 1h"`,
+      `"5 m"`.
+    starter: |
+      def parse_duration(text):
+          pass
+
+
+      def total_minutes(entries):
+          pass
+    solution: |
+      import re
+
+      _DURATION = re.compile(r"(?:(\d+)h)?\s*(?:(\d+)m)?")
+
+
+      def parse_duration(text):
+          match = _DURATION.fullmatch(text.strip())
+          if match is None or (match.group(1) is None and match.group(2) is None):
+              raise ValueError(f"не понимаю длительность: {text!r}")
+          return int(match.group(1) or 0) * 60 + int(match.group(2) or 0)
+
+
+      def total_minutes(entries):
+          total = 0
+          bad = []
+          for entry in entries:
+              try:
+                  total += parse_duration(entry)
+              except ValueError:
+                  bad.append(entry)
+          return [total, bad]
+    hints:
+      - "Разделите ответственность: одна функция только разбирает строку и сообщает об ошибке исключением, другая только суммирует и собирает ошибки."
+      - "Формат удобно описать регулярным выражением с двумя необязательными группами: (?:(\\d+)h)?\\s*(?:(\\d+)m)? и проверять его через re.fullmatch. Отдельно отбросьте случай, когда обе группы пустые."
+      - "В total_minutes оберните вызов parse_duration в try, а в except ValueError добавляйте исходную строку в список ошибок."
+    spec:
+      function: total_minutes
+    tests:
+      - {args: [["1h 30m", "45m", "abc", "2h"]], expected: [255, ["abc"]]}
+      - {args: [["1h30m", "  15m "]], expected: [105, []]}
+      - {args: [["90m"]], expected: [90, []]}
+      - {name: Пустой табель, args: [[]], expected: [0, []], hidden: true}
+      - {name: Мусор, args: [["", "5m", "-5m", "2H", "5 m"]], expected: [5, ["", "-5m", "2H", "5 m"]], hidden: true}
+      - {name: Порядок частей, args: [["0h 0m", "30m 1h", "1h 1h"]], expected: [0, ["30m 1h", "1h 1h"]], hidden: true}
+      - {name: Много часов, args: [["100h", "1h 1m"]], expected: [6061, []], hidden: true}
+
+  - slug: release-order
+    title: Порядок релизов
+    language: python
+    difficulty: hard
+    category: python
+    interview: false
+    minutes: 35
+    tags: [сортировка, ключ сортировки, кортежи, строки]
+    statement: |
+      Команда выкладывает сборки с номерами версий вида `MAJOR.MINOR.PATCH` и иногда с
+      пометкой предварительной версии: `2.0.0-beta`, `2.0.0-rc.1`. Страница «История
+      релизов» сортировала версии как строки, и `1.10.0` оказался раньше `1.2.0`. Исправьте это.
+
+      Напишите функцию `sort_releases(versions)`, которая возвращает новый список версий
+      от самой ранней к самой поздней по правилам:
+
+      1. Сначала сравниваются `MAJOR`, `MINOR`, `PATCH` — **как числа**.
+      2. Если они равны, версия **с** пометкой (после `-`) идёт раньше версии без пометки:
+         `2.0.0-rc.1 < 2.0.0`.
+      3. Пометки сравниваются по частям, разделённым точкой, слева направо:
+         * часть из одних цифр сравнивается как число;
+         * остальные части — как строки, посимвольно по кодам (`"Beta" < "alpha"`, потому что
+           заглавные буквы идут раньше);
+         * числовая часть всегда меньше нечисловой;
+         * если все общие части равны, меньше та пометка, в которой частей меньше:
+           `alpha < alpha.1`.
+      4. Полностью одинаковые версии сохраняют исходный порядок.
+
+      **Пример**
+
+      ```python
+      sort_releases(["2.0.0", "2.0.0-rc.1", "1.10.0", "2.0.0-alpha", "1.2.0"])
+      # ["1.2.0", "1.10.0", "2.0.0-alpha", "2.0.0-rc.1", "2.0.0"]
+      ```
+
+      Гарантируется, что все строки корректны; пометка может содержать буквы, цифры и
+      дефисы (например, `rc-2`).
+    starter: |
+      def sort_releases(versions):
+          pass
+    solution: |
+      def release_key(version):
+          core, _, pre = version.partition("-")
+          major, minor, patch = (int(part) for part in core.split("."))
+          if not pre:
+              return (major, minor, patch, 1, ())
+          parts = tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in pre.split("."))
+          return (major, minor, patch, 0, parts)
+
+
+      def sort_releases(versions):
+          return sorted(versions, key=release_key)
+    hints:
+      - "Вместо того чтобы писать сравнение двух версий, подумайте: в какой объект превратить версию, чтобы Python сам сравнил его правильно?"
+      - "Кортежи сравниваются поэлементно, а более короткий кортеж с тем же началом меньше. Постройте ключ (major, minor, patch, флаг_без_пометки, части_пометки) и передайте его в sorted(key=...)."
+      - "Каждую часть пометки превратите в кортеж: (0, число, '') для цифр и (1, 0, строка) для остального — так числовые части окажутся меньше и int никогда не сравнится со str. Версия без пометки получает флаг 1, с пометкой — 0."
+    spec:
+      function: sort_releases
+    tests:
+      - {args: [["1.10.0", "1.2.0", "1.2.10", "1.2.9"]], expected: ["1.2.0", "1.2.9", "1.2.10", "1.10.0"]}
+      - {args: [["2.0.0", "2.0.0-rc.1", "2.0.0-beta", "2.0.0-alpha.1", "2.0.0-alpha"]], expected: ["2.0.0-alpha", "2.0.0-alpha.1", "2.0.0-beta", "2.0.0-rc.1", "2.0.0"]}
+      - {args: [["1.0.0-alpha.beta", "1.0.0-alpha.1"]], expected: ["1.0.0-alpha.1", "1.0.0-alpha.beta"]}
+      - {name: Числа в пометке, args: [["1.0.0-rc.10", "1.0.0-rc.9", "1.0.0-rc.1a"]], expected: ["1.0.0-rc.9", "1.0.0-rc.10", "1.0.0-rc.1a"], hidden: true}
+      - {name: Пустой список, args: [[]], expected: [], hidden: true}
+      - {name: Повторы, args: [["0.0.1", "0.0.1", "0.0.0-x"]], expected: ["0.0.0-x", "0.0.1", "0.0.1"], hidden: true}
+      - {name: Регистр в пометке, args: [["1.0.0-alpha", "1.0.0-Beta", "1.0.0-rc-2"]], expected: ["1.0.0-Beta", "1.0.0-alpha", "1.0.0-rc-2"], hidden: true}

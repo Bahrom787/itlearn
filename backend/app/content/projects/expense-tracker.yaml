@@ -1,0 +1,771 @@
+slug: expense-tracker
+title: Трекер расходов
+summary: Разбираем записи о тратах, считаем итоги по категориям и месяцам, ловим перерасход и собираем текстовый отчёт
+description: |
+  Многие записывают траты в заметки или таблицу: дата, категория, сумма, комментарий. В этом
+  проекте вы напишете на Python небольшой «движок», который превращает такие записи в полезный
+  отчёт.
+
+  Проект состоит из пяти шагов. Каждый шаг — отдельная функция, а заготовка следующего шага уже
+  содержит готовые функции предыдущих. В конце функции соединяются в одну: из сырых строк
+  получается отчёт с итогами и предупреждениями о превышении бюджета.
+
+  Что понадобится: строки и их методы, списки и словари, циклы, обработка исключений,
+  сортировка и f-строки.
+
+  Формат одной записи:
+
+  ```
+  2026-03-14; Еда; 350.50; обед в кафе
+  ```
+
+  Поля разделены точкой с запятой: дата в формате `ГГГГ-ММ-ДД`, категория, сумма и
+  необязательный комментарий.
+language: python
+level: beginner
+color: "#3776ab"
+tags: [python, строки, словари, проект]
+xp_bonus: 150
+steps:
+  - title: Разбор записей
+    task:
+      title: Разбор строк с тратами
+      language: python
+      difficulty: easy
+      minutes: 20
+      statement: |
+        Напишите функцию `parse_records(lines)`. Она получает список строк и возвращает список
+        словарей с ключами `date`, `category`, `amount`, `note`.
+
+        Правила разбора:
+
+        * пробелы по краям строки и по краям каждого поля убираются;
+        * пустые строки и строки, начинающиеся с `#`, пропускаются (это комментарии);
+        * в строке должно быть 3 или 4 поля через `;`, иначе строка пропускается;
+        * `category` приводится к нижнему регистру;
+        * `amount` — число `float`; если сумму не удаётся преобразовать или она не больше нуля,
+          строка пропускается;
+        * если комментария нет, `note` — пустая строка.
+
+        ```python
+        parse_records(["2026-03-14; Еда; 350.50; обед в кафе", "# заметка", "2026-03-15;Такси;abc"])
+        # [{"date": "2026-03-14", "category": "еда", "amount": 350.5, "note": "обед в кафе"}]
+        ```
+      starter: |
+        def parse_records(lines):
+            records = []
+            # разберите каждую строку и добавьте словарь в records
+            return records
+      solution: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+      hints:
+        - Какие строки нужно отбросить ещё до того, как резать их на поля?
+        - "Разрежьте строку методом `split(\";\")`, очистите каждое поле через `strip()` и проверьте количество полей."
+        - "Преобразование суммы оберните в `try` / `except ValueError` с `continue`; комментарий берите как `parts[3]`, только если полей четыре."
+      tags: [строки, исключения]
+      spec: {function: parse_records}
+      tests:
+        - name: Две корректные записи
+          args: [["2026-03-14; Еда; 350.50; обед в кафе", "2026-03-15;Транспорт;60;метро"]]
+          expected:
+            - {date: "2026-03-14", category: "еда", amount: 350.5, note: "обед в кафе"}
+            - {date: "2026-03-15", category: "транспорт", amount: 60.0, note: "метро"}
+        - name: Комментарии и пустые строки
+          args: [["# расходы за март", "", "   ", "2026-03-01;Дом;2500;свет"]]
+          expected:
+            - {date: "2026-03-01", category: "дом", amount: 2500.0, note: "свет"}
+        - name: Запись без комментария
+          args: [["2026-03-16 ; ЕДА ; 120"]]
+          expected:
+            - {date: "2026-03-16", category: "еда", amount: 120.0, note: ""}
+        - name: Испорченные строки
+          args: [["2026-03-17;Такси;abc;поездка", "просто текст", "2026-03-18;Кино;400;вечер;лишнее", "2026-03-19;Кафе;250"]]
+          expected:
+            - {date: "2026-03-19", category: "кафе", amount: 250.0, note: ""}
+        - name: Нулевые и отрицательные суммы
+          hidden: true
+          args: [["2026-03-20;Еда;0", "2026-03-21;Еда;-50;возврат", "2026-03-22;Еда;10.25"]]
+          expected:
+            - {date: "2026-03-22", category: "еда", amount: 10.25, note: ""}
+        - name: Пустой ввод
+          hidden: true
+          args: [[]]
+          expected: []
+
+  - title: Итоги по категориям
+    task:
+      title: Сумма трат по категориям
+      language: python
+      difficulty: easy
+      minutes: 15
+      statement: |
+        Напишите функцию `totals_by_category(records)`. Она получает список словарей, который
+        возвращает `parse_records`, и возвращает словарь: категория → сумма трат в этой категории,
+        округлённая до двух знаков через `round`.
+
+        ```python
+        totals_by_category([
+            {"date": "2026-03-01", "category": "еда", "amount": 300.0, "note": ""},
+            {"date": "2026-03-02", "category": "еда", "amount": 120.5, "note": ""},
+            {"date": "2026-03-02", "category": "дом", "amount": 2500.0, "note": "свет"},
+        ])
+        # {"еда": 420.5, "дом": 2500.0}
+        ```
+
+        Функция `parse_records` из прошлого шага уже есть в заготовке.
+      starter: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            # посчитайте сумму по каждой категории
+            return totals
+      solution: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            for record in records:
+                category = record["category"]
+                totals[category] = totals.get(category, 0) + record["amount"]
+            return {category: round(total, 2) for category, total in totals.items()}
+      hints:
+        - Вспомните приём подсчёта со словарём — чем он отличается, если нужно складывать суммы, а не считать штуки?
+        - "Для каждой записи прибавляйте `amount` к `totals.get(category, 0)`."
+        - "Округление делайте в самом конце, одним генератором словаря, — так ошибки округления не накапливаются."
+      tags: [словари]
+      spec: {function: totals_by_category}
+      tests:
+        - name: Две категории
+          args:
+            - - {date: "2026-03-01", category: "еда", amount: 300.0, note: ""}
+              - {date: "2026-03-02", category: "еда", amount: 120.5, note: ""}
+              - {date: "2026-03-02", category: "дом", amount: 2500.0, note: "свет"}
+          expected: {"еда": 420.5, "дом": 2500.0}
+        - name: Одна запись
+          args:
+            - - {date: "2026-04-10", category: "кино", amount: 450.0, note: "премьера"}
+          expected: {"кино": 450.0}
+        - name: Копейки складываются точно
+          args:
+            - - {date: "2026-03-01", category: "кофе", amount: 0.1, note: ""}
+              - {date: "2026-03-02", category: "кофе", amount: 0.2, note: ""}
+              - {date: "2026-03-03", category: "кофе", amount: 99.99, note: ""}
+          expected: {"кофе": 100.29}
+        - name: Нет записей
+          hidden: true
+          args: [[]]
+          expected: {}
+        - name: Много категорий
+          hidden: true
+          args:
+            - - {date: "2026-05-01", category: "a", amount: 1.0, note: ""}
+              - {date: "2026-05-01", category: "b", amount: 2.0, note: ""}
+              - {date: "2026-05-02", category: "a", amount: 3.0, note: ""}
+              - {date: "2026-05-03", category: "c", amount: 4.5, note: ""}
+          expected: {"a": 4.0, "b": 2.0, "c": 4.5}
+
+  - title: Сводка по месяцам
+    task:
+      title: Траты по месяцам
+      language: python
+      difficulty: medium
+      minutes: 20
+      statement: |
+        Напишите функцию `monthly_summary(records)`. Она возвращает список троек
+        `[месяц, сумма, количество]`, отсортированный по месяцу.
+
+        * Месяц — первые семь символов даты, например `"2026-03"`.
+        * Сумма округляется до двух знаков.
+        * Количество — число записей за этот месяц.
+
+        ```python
+        monthly_summary([
+            {"date": "2026-04-02", "category": "еда", "amount": 200.0, "note": ""},
+            {"date": "2026-03-15", "category": "дом", "amount": 1000.0, "note": ""},
+            {"date": "2026-03-20", "category": "еда", "amount": 50.5, "note": ""},
+        ])
+        # [["2026-03", 1050.5, 2], ["2026-04", 200.0, 1]]
+        ```
+
+        Можно возвращать и кортежи — проверка превратит их в списки.
+      starter: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            for record in records:
+                category = record["category"]
+                totals[category] = totals.get(category, 0) + record["amount"]
+            return {category: round(total, 2) for category, total in totals.items()}
+
+
+        def monthly_summary(records):
+            # сгруппируйте записи по месяцам
+            return []
+      solution: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            for record in records:
+                category = record["category"]
+                totals[category] = totals.get(category, 0) + record["amount"]
+            return {category: round(total, 2) for category, total in totals.items()}
+
+
+        def monthly_summary(records):
+            sums = {}
+            counts = {}
+            for record in records:
+                month = record["date"][:7]
+                sums[month] = sums.get(month, 0) + record["amount"]
+                counts[month] = counts.get(month, 0) + 1
+            return [[month, round(sums[month], 2), counts[month]] for month in sorted(sums)]
+      hints:
+        - Что нужно накапливать для каждого месяца, если в ответе две величины, а не одна?
+        - "Заведите два словаря — для сумм и для количества — и заполняйте их по ключу `record[\"date\"][:7]`."
+        - "Строки вида `ГГГГ-ММ` сортируются правильно обычным `sorted`. Пройдите по отсортированным месяцам и соберите тройки генератором списка."
+      tags: [словари, сортировка]
+      spec: {function: monthly_summary}
+      tests:
+        - name: Два месяца вперемешку
+          args:
+            - - {date: "2026-04-02", category: "еда", amount: 200.0, note: ""}
+              - {date: "2026-03-15", category: "дом", amount: 1000.0, note: ""}
+              - {date: "2026-03-20", category: "еда", amount: 50.5, note: ""}
+          expected: [["2026-03", 1050.5, 2], ["2026-04", 200.0, 1]]
+        - name: Один месяц
+          args:
+            - - {date: "2026-06-01", category: "спорт", amount: 1500.0, note: "абонемент"}
+              - {date: "2026-06-30", category: "спорт", amount: 300.0, note: ""}
+          expected: [["2026-06", 1800.0, 2]]
+        - name: Переход через год
+          args:
+            - - {date: "2027-01-03", category: "подарки", amount: 700.0, note: ""}
+              - {date: "2026-12-28", category: "подарки", amount: 2300.0, note: ""}
+              - {date: "2026-11-11", category: "еда", amount: 99.9, note: ""}
+          expected: [["2026-11", 99.9, 1], ["2026-12", 2300.0, 1], ["2027-01", 700.0, 1]]
+        - name: Нет записей
+          hidden: true
+          args: [[]]
+          expected: []
+        - name: Округление суммы
+          hidden: true
+          args:
+            - - {date: "2026-02-01", category: "кофе", amount: 0.1, note: ""}
+              - {date: "2026-02-02", category: "кофе", amount: 0.2, note: ""}
+          expected: [["2026-02", 0.3, 2]]
+
+  - title: Предупреждения о бюджете
+    task:
+      title: Контроль бюджета
+      language: python
+      difficulty: easy
+      minutes: 15
+      statement: |
+        Напишите функцию `budget_warnings(totals, budgets)`. Оба аргумента — словари
+        «категория → сумма»: `totals` — фактические траты (как из `totals_by_category`),
+        `budgets` — запланированный лимит.
+
+        Верните список строк-предупреждений для категорий, где траты **больше** лимита.
+        Строки отсортированы по названию категории и имеют формат:
+
+        ```
+        еда: перерасход 150.00 (бюджет 3000.00)
+        ```
+
+        Числа выводятся с двумя знаками после точки. Категории без лимита в `budgets` не
+        проверяются. Если трата ровно равна лимиту, предупреждения нет.
+      starter: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            for record in records:
+                category = record["category"]
+                totals[category] = totals.get(category, 0) + record["amount"]
+            return {category: round(total, 2) for category, total in totals.items()}
+
+
+        def monthly_summary(records):
+            sums = {}
+            counts = {}
+            for record in records:
+                month = record["date"][:7]
+                sums[month] = sums.get(month, 0) + record["amount"]
+                counts[month] = counts.get(month, 0) + 1
+            return [[month, round(sums[month], 2), counts[month]] for month in sorted(sums)]
+
+
+        def budget_warnings(totals, budgets):
+            warnings = []
+            # сравните траты с бюджетом
+            return warnings
+      solution: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            for record in records:
+                category = record["category"]
+                totals[category] = totals.get(category, 0) + record["amount"]
+            return {category: round(total, 2) for category, total in totals.items()}
+
+
+        def monthly_summary(records):
+            sums = {}
+            counts = {}
+            for record in records:
+                month = record["date"][:7]
+                sums[month] = sums.get(month, 0) + record["amount"]
+                counts[month] = counts.get(month, 0) + 1
+            return [[month, round(sums[month], 2), counts[month]] for month in sorted(sums)]
+
+
+        def budget_warnings(totals, budgets):
+            warnings = []
+            for category in sorted(totals):
+                if category not in budgets:
+                    continue
+                spent = totals[category]
+                limit = budgets[category]
+                if spent > limit:
+                    warnings.append(f"{category}: перерасход {spent - limit:.2f} (бюджет {limit:.2f})")
+            return warnings
+      hints:
+        - Какие категории вообще можно проверить и в каком порядке их перебирать, чтобы список вышел отсортированным?
+        - "Перебирайте `sorted(totals)` и пропускайте категории, которых нет в `budgets`. Перерасход — это разница траты и лимита."
+        - "Соберите строку f-строкой с форматом `:.2f` для обоих чисел: `f\"{category}: перерасход {...:.2f} (бюджет {...:.2f})\"`."
+      tags: [f-строки, сортировка]
+      spec: {function: budget_warnings}
+      tests:
+        - name: Одна категория в перерасходе
+          args: [{"еда": 3150.0, "транспорт": 900.0}, {"еда": 3000, "транспорт": 1000}]
+          expected: ["еда: перерасход 150.00 (бюджет 3000.00)"]
+        - name: Сортировка по категории
+          args: [{"такси": 1200.5, "кафе": 800.0}, {"такси": 1000, "кафе": 500}]
+          expected: ["кафе: перерасход 300.00 (бюджет 500.00)", "такси: перерасход 200.50 (бюджет 1000.00)"]
+        - name: Всё в пределах бюджета
+          args: [{"дом": 2500.0}, {"дом": 4000}]
+          expected: []
+        - name: Категория без лимита
+          args: [{"хобби": 9999.0, "еда": 100.0}, {"еда": 50}]
+          expected: ["еда: перерасход 50.00 (бюджет 50.00)"]
+        - name: Трата ровно по лимиту
+          hidden: true
+          args: [{"спорт": 1500.0}, {"спорт": 1500}]
+          expected: []
+        - name: Пустые словари
+          hidden: true
+          args: [{}, {}]
+          expected: []
+
+  - title: Итоговый отчёт
+    task:
+      title: Текстовый отчёт о расходах
+      language: python
+      difficulty: medium
+      minutes: 30
+      statement: |
+        Соберите всё вместе. Напишите функцию `build_report(lines, budgets)`, которая получает
+        сырые строки с тратами и словарь бюджетов и возвращает многострочный текст отчёта.
+        Используйте функции из предыдущих шагов.
+
+        ```
+        Отчёт о расходах
+        Записей: 5
+        Всего: 5200.50
+        По категориям:
+        - еда: 3600.50
+        - транспорт: 900.00
+        - развлечения: 700.00
+        По месяцам:
+        - 2026-03: 4050.50 (3 шт.)
+        - 2026-04: 1150.00 (2 шт.)
+        Предупреждения:
+        - еда: перерасход 600.50 (бюджет 3000.00)
+        ```
+
+        * `Записей` — число корректных записей, `Всего` — их общая сумма.
+        * Категории отсортированы по убыванию суммы, при равенстве — по алфавиту.
+        * Месяцы — в порядке возрастания.
+        * Все суммы — с двумя знаками после точки.
+        * Если в разделе нет ни одной строки, вместо них пишется `- нет`.
+
+        Строки соединяются символом `\n`; перевод строки в конце не важен.
+      starter: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            for record in records:
+                category = record["category"]
+                totals[category] = totals.get(category, 0) + record["amount"]
+            return {category: round(total, 2) for category, total in totals.items()}
+
+
+        def monthly_summary(records):
+            sums = {}
+            counts = {}
+            for record in records:
+                month = record["date"][:7]
+                sums[month] = sums.get(month, 0) + record["amount"]
+                counts[month] = counts.get(month, 0) + 1
+            return [[month, round(sums[month], 2), counts[month]] for month in sorted(sums)]
+
+
+        def budget_warnings(totals, budgets):
+            warnings = []
+            for category in sorted(totals):
+                if category not in budgets:
+                    continue
+                spent = totals[category]
+                limit = budgets[category]
+                if spent > limit:
+                    warnings.append(f"{category}: перерасход {spent - limit:.2f} (бюджет {limit:.2f})")
+            return warnings
+
+
+        def build_report(lines, budgets):
+            report = ["Отчёт о расходах"]
+            # добавьте остальные разделы
+            return "\n".join(report)
+      solution: |
+        def parse_records(lines):
+            records = []
+            for line in lines:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = [part.strip() for part in line.split(";")]
+                if len(parts) not in (3, 4):
+                    continue
+                try:
+                    amount = float(parts[2])
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                records.append({
+                    "date": parts[0],
+                    "category": parts[1].lower(),
+                    "amount": amount,
+                    "note": parts[3] if len(parts) == 4 else "",
+                })
+            return records
+
+
+        def totals_by_category(records):
+            totals = {}
+            for record in records:
+                category = record["category"]
+                totals[category] = totals.get(category, 0) + record["amount"]
+            return {category: round(total, 2) for category, total in totals.items()}
+
+
+        def monthly_summary(records):
+            sums = {}
+            counts = {}
+            for record in records:
+                month = record["date"][:7]
+                sums[month] = sums.get(month, 0) + record["amount"]
+                counts[month] = counts.get(month, 0) + 1
+            return [[month, round(sums[month], 2), counts[month]] for month in sorted(sums)]
+
+
+        def budget_warnings(totals, budgets):
+            warnings = []
+            for category in sorted(totals):
+                if category not in budgets:
+                    continue
+                spent = totals[category]
+                limit = budgets[category]
+                if spent > limit:
+                    warnings.append(f"{category}: перерасход {spent - limit:.2f} (бюджет {limit:.2f})")
+            return warnings
+
+
+        def section(title, items):
+            return [title] + ([f"- {item}" for item in items] or ["- нет"])
+
+
+        def build_report(lines, budgets):
+            records = parse_records(lines)
+            totals = totals_by_category(records)
+            total = sum(record["amount"] for record in records)
+
+            by_category = sorted(totals.items(), key=lambda pair: (-pair[1], pair[0]))
+            months = monthly_summary(records)
+
+            report = [
+                "Отчёт о расходах",
+                f"Записей: {len(records)}",
+                f"Всего: {total:.2f}",
+            ]
+            report += section("По категориям:", [f"{name}: {amount:.2f}" for name, amount in by_category])
+            report += section("По месяцам:", [f"{month}: {amount:.2f} ({count} шт.)" for month, amount, count in months])
+            report += section("Предупреждения:", budget_warnings(totals, budgets))
+            return "\n".join(report)
+      hints:
+        - Какие из уже готовых функций дают данные для каждого раздела отчёта?
+        - "Сначала получите `records`, `totals` и `monthly_summary(records)`, а отчёт собирайте как список строк, который в конце соедините через `\"\\n\".join(...)`."
+        - "Повторяющуюся логику «заголовок + строки или `- нет`» вынесите во вспомогательную функцию; категории отсортируйте ключом `(-сумма, название)`."
+      tags: [f-строки, сортировка, функции]
+      spec: {function: build_report, compare: text}
+      tests:
+        - name: Полный отчёт
+          args:
+            - ["# март", "2026-03-02; Еда; 1200; продукты на неделю", "2026-03-05; Транспорт; 900; проездной", "2026-03-20; еда; 1950.5", "", "2026-04-01; Развлечения; 700; кино", "2026-04-03; Еда; 450; кафе", "ошибочная строка"]
+            - {"еда": 3000, "транспорт": 1000}
+          expected: |
+            Отчёт о расходах
+            Записей: 5
+            Всего: 5200.50
+            По категориям:
+            - еда: 3600.50
+            - транспорт: 900.00
+            - развлечения: 700.00
+            По месяцам:
+            - 2026-03: 4050.50 (3 шт.)
+            - 2026-04: 1150.00 (2 шт.)
+            Предупреждения:
+            - еда: перерасход 600.50 (бюджет 3000.00)
+        - name: Без бюджетов
+          args:
+            - ["2026-05-10; Книги; 640; учебник"]
+            - {}
+          expected: |
+            Отчёт о расходах
+            Записей: 1
+            Всего: 640.00
+            По категориям:
+            - книги: 640.00
+            По месяцам:
+            - 2026-05: 640.00 (1 шт.)
+            Предупреждения:
+            - нет
+        - name: Равные суммы категорий
+          args:
+            - ["2026-06-01;Спорт;500", "2026-06-02;Аптека;500", "2026-06-03;Кафе;800"]
+            - {"кафе": 1000}
+          expected: |
+            Отчёт о расходах
+            Записей: 3
+            Всего: 1800.00
+            По категориям:
+            - кафе: 800.00
+            - аптека: 500.00
+            - спорт: 500.00
+            По месяцам:
+            - 2026-06: 1800.00 (3 шт.)
+            Предупреждения:
+            - нет
+        - name: Нет корректных записей
+          hidden: true
+          args:
+            - ["# пусто", "", "мусор;без;суммы"]
+            - {"еда": 100}
+          expected: |
+            Отчёт о расходах
+            Записей: 0
+            Всего: 0.00
+            По категориям:
+            - нет
+            По месяцам:
+            - нет
+            Предупреждения:
+            - нет
+        - name: Несколько предупреждений
+          hidden: true
+          args:
+            - ["2026-07-01;Такси;1200.5", "2026-07-02;Кафе;800", "2026-08-01;Такси;100"]
+            - {"такси": 1000, "кафе": 500, "дом": 3000}
+          expected: |
+            Отчёт о расходах
+            Записей: 3
+            Всего: 2100.50
+            По категориям:
+            - такси: 1300.50
+            - кафе: 800.00
+            По месяцам:
+            - 2026-07: 2000.50 (2 шт.)
+            - 2026-08: 100.00 (1 шт.)
+            Предупреждения:
+            - кафе: перерасход 300.00 (бюджет 500.00)
+            - такси: перерасход 300.50 (бюджет 1000.00)

@@ -1,0 +1,102 @@
+# ITLearn: full stack.
+#   cp .env.example .env   # fill in POSTGRES_PASSWORD, JWT_SECRET, SANDBOX_TOKEN and OPENROUTER_API_KEY
+#   docker compose up -d --build
+# Open http://localhost:3000
+
+name: itlearn
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: itlearn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: itlearn
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U itlearn -d itlearn"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  # Builds the image that learners' code runs in (Python 3.12 + Node 22 + git + judge,
+  # no network at run time). It only has to exist on the Docker host; this container exits at once.
+  sandbox-image:
+    build:
+      context: ./sandbox
+      dockerfile: image/Dockerfile
+    image: itlearn-sandbox:latest
+    command: ["true"]
+    restart: "no"
+    network_mode: none
+
+  # Runner: starts one locked-down container per check (no network, read-only root,
+  # all capabilities dropped, memory/CPU/process limits). It talks to the Docker daemon
+  # through the socket, so it sits on the internal network only.
+  sandbox:
+    build: ./sandbox
+    # explicit name: the default (itlearn-sandbox) would clash with the code image above
+    image: itlearn-runner:latest
+    restart: unless-stopped
+    depends_on:
+      sandbox-image:
+        condition: service_completed_successfully
+    environment:
+      SANDBOX_TOKEN: ${SANDBOX_TOKEN:?set SANDBOX_TOKEN in .env}
+      SANDBOX_IMAGE: itlearn-sandbox:latest
+      SANDBOX_MEMORY: ${SANDBOX_MEMORY:-512m}
+      SANDBOX_CPUS: ${SANDBOX_CPUS:-1}
+      SANDBOX_PIDS: ${SANDBOX_PIDS:-128}
+      SANDBOX_MAX_CONCURRENT: ${SANDBOX_MAX_CONCURRENT:-4}
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [internal]
+
+  backend:
+    build: ./backend
+    image: itlearn-backend:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: postgresql+asyncpg://itlearn:${POSTGRES_PASSWORD}@postgres:5432/itlearn
+      SANDBOX_URL: http://sandbox:8100
+      JUDGE_LOCAL: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+    # default network: outbound HTTPS to OpenRouter
+    networks: [internal, default]
+
+  frontend:
+    build: ./frontend
+    image: itlearn-frontend:latest
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [default]
+
+networks:
+  default:
+  # Postgres and the sandbox runner are not reachable from the frontend container or the outside.
+  internal:
+    internal: true
+
+volumes:
+  pgdata:

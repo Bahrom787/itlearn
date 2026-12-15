@@ -1,0 +1,5 @@
+paths:
+  - slug: backend-python
+    title: Python-разработчик
+    description: Путь для тестов
+    courses: [py-test]

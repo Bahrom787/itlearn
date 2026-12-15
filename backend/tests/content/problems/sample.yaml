@@ -1,0 +1,42 @@
+problems:
+  - slug: double-it
+    title: Удвоить число
+    language: python
+    difficulty: easy
+    category: basics
+    interview: true
+    statement: Верните число, умноженное на два.
+    starter: "def double(n):\n    pass\n"
+    solution: "def double(n):\n    return n * 2\n"
+    hints: [Умножьте на 2]
+    spec: {function: double}
+    tests:
+      - {args: [2], expected: 4}
+      - {args: [0], expected: 0, hidden: true}
+    variants:
+      javascript:
+        starter: "export function double(n) {\n}\n"
+        solution: "export function double(n) {\n  return n * 2;\n}\n"
+  - slug: count-rows
+    title: Посчитать строки
+    language: sql
+    difficulty: medium
+    category: sql
+    statement: Посчитайте количество пользователей в таблице users.
+    starter: "-- ваш запрос\n"
+    solution: "SELECT COUNT(*) AS n FROM users;"
+    spec:
+      setup: "CREATE TABLE users(id INTEGER, name TEXT); INSERT INTO users VALUES (1,'a'),(2,'b');"
+    tests:
+      - expected: {columns: [n], rows: [[2]]}
+  - slug: max-of-list
+    title: Максимум списка
+    language: python
+    difficulty: hard
+    category: arrays
+    statement: Верните максимальный элемент непустого списка без функции max.
+    starter: "def biggest(xs):\n    pass\n"
+    solution: "def biggest(xs):\n    best = xs[0]\n    for x in xs:\n        if x > best:\n            best = x\n    return best\n"
+    spec: {function: biggest}
+    tests:
+      - {args: [[1, 5, 3]], expected: 5}

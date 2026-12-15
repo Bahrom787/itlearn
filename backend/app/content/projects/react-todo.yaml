@@ -1,0 +1,861 @@
+slug: react-todo
+title: Список дел на React
+summary: Собираем приложение со списком задач — вывод, добавление через форму, отметка выполнения, фильтры и счётчик
+description: |
+  Список дел — классическое первое приложение на React, потому что в нём есть всё самое
+  важное: вывод списка, форма, состояние, обработчики событий и вычисляемые значения.
+
+  Вы построите компонент `TodoApp` за пять шагов. На каждом шаге проверка отрисовывает
+  компонент, нажимает кнопки, вводит текст и проверяет результат. Заготовка каждого шага —
+  это решение предыдущего, так что вы постепенно наращиваете одно и то же приложение.
+
+  Компонент получает начальный список через prop `initialTodos` — массив объектов
+  `{ id, text, done }`. Классы элементов, которые ищет проверка, указаны в условии каждого
+  шага. Пользуйтесь `import { useState } from "react"` — импорт работает как в обычном проекте.
+language: react
+level: intermediate
+color: "#0ea5e9"
+tags: [react, useState, формы, проект]
+xp_bonus: 150
+steps:
+  - title: Вывод списка
+    task:
+      title: Отрисовать задачи
+      language: react
+      difficulty: easy
+      minutes: 15
+      statement: |
+        Напишите компонент `TodoApp({ initialTodos })`, который показывает список задач.
+
+        ```html
+        <div class="todo-app">
+          <h1>Мои дела</h1>
+          <ul class="todo-list">
+            <li class="todo-item"><span class="text">Купить хлеб</span></li>
+            <li class="todo-item done"><span class="text">Позвонить маме</span></li>
+          </ul>
+        </div>
+        ```
+
+        * Каждая задача — `li.todo-item`, текст — в `span.text`.
+        * У выполненной задачи (`done: true`) есть ещё класс `done`.
+        * Если задач нет (или prop не передан), вместо списка показывается
+          `<p class="empty">Задач пока нет</p>`.
+
+        Используйте `id` задачи в качестве `key`.
+      starter: |
+        export function TodoApp({ initialTodos = [] }) {
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              {/* выведите список задач */}
+            </div>
+          );
+        }
+      solution: |
+        export function TodoApp({ initialTodos = [] }) {
+          const todos = initialTodos;
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              {todos.length === 0 ? (
+                <p className="empty">Задач пока нет</p>
+              ) : (
+                <ul className="todo-list">
+                  {todos.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      hints:
+        - Как превратить массив объектов в массив элементов `li` и что делать, если массив пустой?
+        - "Используйте `initialTodos.map(...)` внутри `ul`, а для пустого массива — тернарный оператор с `p.empty`."
+        - "Класс `li` соберите выражением: `todo.done ? \"todo-item done\" : \"todo-item\"`; не забудьте значение по умолчанию `initialTodos = []`."
+      tags: [списки, jsx]
+      spec: {mode: render, component: TodoApp}
+      tests:
+        - name: Три задачи
+          props: &todos
+            initialTodos:
+              - {id: 1, text: "Купить хлеб", done: false}
+              - {id: 2, text: "Позвонить маме", done: true}
+              - {id: 3, text: "Сделать зарядку", done: false}
+          checks:
+            - {selector: "ul.todo-list li.todo-item", count: 3, message: "В списке три задачи"}
+            - {selector: ".todo-item .text", text: "Купить хлеб", message: "Текст задачи выводится в span.text"}
+            - {selector: "li.done", count: 1, message: "Класс done только у выполненной задачи"}
+            - {selector: "li.done .text", text: "Позвонить маме", message: "Выполнена именно вторая задача"}
+        - name: Пустой список
+          props: {initialTodos: []}
+          checks:
+            - {selector: ".empty", text: "Задач пока нет", message: "Для пустого списка показывается «Задач пока нет»"}
+            - {selector: ".todo-list", exists: false, message: "Пустой ul не выводится"}
+        - name: Заголовок
+          props: *todos
+          checks:
+            - {selector: ".todo-app h1", text: "Мои дела", message: "Заголовок «Мои дела» на месте"}
+            - {selector: ".empty", exists: false, message: "При наличии задач сообщения о пустом списке нет"}
+        - name: Prop не передан
+          hidden: true
+          props: {}
+          checks:
+            - {selector: ".empty", exists: true, message: "Без initialTodos компонент не падает и показывает пустой список"}
+        - name: Все выполнены
+          hidden: true
+          props:
+            initialTodos:
+              - {id: 5, text: "Полить цветы", done: true}
+              - {id: 9, text: "Вынести мусор", done: true}
+          checks:
+            - {selector: "li.done", count: 2, message: "Обе задачи отмечены классом done"}
+
+  - title: Добавление задач
+    task:
+      title: Форма новой задачи
+      language: react
+      difficulty: medium
+      minutes: 20
+      statement: |
+        Добавьте форму для новых задач. Теперь список хранится в состоянии, а `initialTodos`
+        задаёт только начальное значение.
+
+        ```html
+        <form class="new-todo-form">
+          <input class="new-todo" placeholder="Что нужно сделать?" />
+          <button type="submit">Добавить</button>
+        </form>
+        ```
+
+        Форма располагается после заголовка, перед списком.
+
+        * Поле `input.new-todo` — управляемое.
+        * При отправке формы новая задача `{ id, text, done: false }` добавляется **в конец**
+          списка. `id` должен быть уникальным — например, на единицу больше максимального.
+        * Текст обрезается по краям; пустой текст (или только пробелы) не добавляется.
+        * После добавления поле очищается.
+        * Отправка формы не должна перезагружать страницу.
+      starter: |
+        export function TodoApp({ initialTodos = [] }) {
+          const todos = initialTodos;
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              {todos.length === 0 ? (
+                <p className="empty">Задач пока нет</p>
+              ) : (
+                <ul className="todo-list">
+                  {todos.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      solution: |
+        import { useState } from "react";
+
+        export function TodoApp({ initialTodos = [] }) {
+          const [todos, setTodos] = useState(initialTodos);
+          const [text, setText] = useState("");
+
+          function handleSubmit(event) {
+            event.preventDefault();
+            const value = text.trim();
+            if (!value) return;
+            setTodos((prev) => {
+              const nextId = prev.reduce((max, todo) => Math.max(max, todo.id), 0) + 1;
+              return [...prev, { id: nextId, text: value, done: false }];
+            });
+            setText("");
+          }
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              <form className="new-todo-form" onSubmit={handleSubmit}>
+                <input
+                  className="new-todo"
+                  placeholder="Что нужно сделать?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <button type="submit">Добавить</button>
+              </form>
+              {todos.length === 0 ? (
+                <p className="empty">Задач пока нет</p>
+              ) : (
+                <ul className="todo-list">
+                  {todos.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      hints:
+        - Почему список больше нельзя брать прямо из props, если он должен меняться?
+        - "Перенесите задачи в `useState(initialTodos)`, заведите второе состояние для текста поля и обработчик `onSubmit` у формы."
+        - "В обработчике вызовите `event.preventDefault()`, обрежьте текст через `trim()`, выйдите, если он пуст, иначе добавьте задачу через `[...prev, newTodo]` и очистите поле."
+      tags: [формы, useState]
+      spec: {mode: render, component: TodoApp}
+      tests:
+        - name: Добавить задачу
+          props: &todos2
+            initialTodos:
+              - {id: 1, text: "Купить хлеб", done: false}
+              - {id: 2, text: "Позвонить маме", done: true}
+          events:
+            - {type: input, selector: ".new-todo", value: "Выучить useState"}
+            - {type: submit, selector: ".new-todo-form"}
+          checks:
+            - {selector: ".todo-item", count: 3, message: "После отправки задач стало три"}
+            - {selector: ".todo-item:nth-child(3) .text", text: "Выучить useState", message: "Новая задача добавлена в конец"}
+            - {selector: ".todo-item:nth-child(3)", has_class: todo-item, message: "Новая задача — обычный li.todo-item"}
+        - name: Пустой текст не добавляется
+          props: *todos2
+          events:
+            - {type: input, selector: ".new-todo", value: "   "}
+            - {type: submit, selector: ".new-todo-form"}
+          checks:
+            - {selector: ".todo-item", count: 2, message: "Задача из пробелов не добавляется"}
+        - name: Первая задача в пустом списке
+          props: {initialTodos: []}
+          events:
+            - {type: input, selector: ".new-todo", value: "  Полить цветы  "}
+            - {type: submit, selector: ".new-todo-form"}
+          checks:
+            - {selector: ".empty", exists: false, message: "Сообщение о пустом списке исчезает"}
+            - {selector: ".todo-item .text", text: "Полить цветы", message: "Текст обрезан по краям"}
+            - {selector: ".done", exists: false, message: "Новая задача не выполнена"}
+        - name: Поле очищается
+          hidden: true
+          props: {initialTodos: []}
+          events:
+            - {type: input, selector: ".new-todo", value: "Раз"}
+            - {type: submit, selector: ".new-todo-form"}
+            - {type: submit, selector: ".new-todo-form"}
+          checks:
+            - {selector: ".todo-item", count: 1, message: "После добавления поле очищено, повторная отправка ничего не добавляет"}
+        - name: Несколько задач подряд
+          hidden: true
+          props: *todos2
+          events:
+            - {type: input, selector: ".new-todo", value: "Три"}
+            - {type: submit, selector: ".new-todo-form"}
+            - {type: input, selector: ".new-todo", value: "Четыре"}
+            - {type: submit, selector: ".new-todo-form"}
+          checks:
+            - {selector: ".todo-item", count: 4, message: "Добавлены обе задачи"}
+            - {selector: ".todo-item:nth-child(4) .text", text: "Четыре", message: "Порядок добавления сохраняется"}
+
+  - title: Отметка выполнения
+    task:
+      title: Переключение статуса задачи
+      language: react
+      difficulty: easy
+      minutes: 15
+      statement: |
+        Добавьте в каждую задачу кнопку `button.toggle` перед текстом:
+
+        ```html
+        <li class="todo-item">
+          <button class="toggle">Готово</button>
+          <span class="text">Купить хлеб</span>
+        </li>
+        ```
+
+        * Клик по кнопке переключает `done` у этой задачи: невыполненная становится
+          выполненной и наоборот.
+        * Текст кнопки — `Готово` для невыполненной задачи и `Вернуть` для выполненной.
+        * Обновляйте массив без мутаций: создавайте новый массив и новый объект задачи.
+      starter: |
+        import { useState } from "react";
+
+        export function TodoApp({ initialTodos = [] }) {
+          const [todos, setTodos] = useState(initialTodos);
+          const [text, setText] = useState("");
+
+          function handleSubmit(event) {
+            event.preventDefault();
+            const value = text.trim();
+            if (!value) return;
+            setTodos((prev) => {
+              const nextId = prev.reduce((max, todo) => Math.max(max, todo.id), 0) + 1;
+              return [...prev, { id: nextId, text: value, done: false }];
+            });
+            setText("");
+          }
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              <form className="new-todo-form" onSubmit={handleSubmit}>
+                <input
+                  className="new-todo"
+                  placeholder="Что нужно сделать?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <button type="submit">Добавить</button>
+              </form>
+              {todos.length === 0 ? (
+                <p className="empty">Задач пока нет</p>
+              ) : (
+                <ul className="todo-list">
+                  {todos.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      solution: |
+        import { useState } from "react";
+
+        export function TodoApp({ initialTodos = [] }) {
+          const [todos, setTodos] = useState(initialTodos);
+          const [text, setText] = useState("");
+
+          function handleSubmit(event) {
+            event.preventDefault();
+            const value = text.trim();
+            if (!value) return;
+            setTodos((prev) => {
+              const nextId = prev.reduce((max, todo) => Math.max(max, todo.id), 0) + 1;
+              return [...prev, { id: nextId, text: value, done: false }];
+            });
+            setText("");
+          }
+
+          function toggle(id) {
+            setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo)));
+          }
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              <form className="new-todo-form" onSubmit={handleSubmit}>
+                <input
+                  className="new-todo"
+                  placeholder="Что нужно сделать?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <button type="submit">Добавить</button>
+              </form>
+              {todos.length === 0 ? (
+                <p className="empty">Задач пока нет</p>
+              ) : (
+                <ul className="todo-list">
+                  {todos.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <button className="toggle" onClick={() => toggle(todo.id)}>
+                        {todo.done ? "Вернуть" : "Готово"}
+                      </button>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      hints:
+        - Какой метод массива создаёт новый массив, в котором один элемент изменён, а остальные остались прежними?
+        - "Напишите функцию `toggle(id)`, которая вызывает `setTodos` с `prev.map(...)`: для задачи с нужным `id` верните копию с противоположным `done`."
+        - "Копию задачи сделайте через spread: `{ ...todo, done: !todo.done }`. В `onClick` кнопки передайте стрелочную функцию `() => toggle(todo.id)`."
+      tags: [useState, иммутабельность]
+      spec: {mode: render, component: TodoApp}
+      tests:
+        - name: Отметить задачу
+          props: &todos3
+            initialTodos:
+              - {id: 1, text: "Купить хлеб", done: false}
+              - {id: 2, text: "Позвонить маме", done: true}
+              - {id: 3, text: "Сделать зарядку", done: false}
+          events:
+            - {type: click, selector: ".todo-item:nth-child(1) .toggle"}
+          checks:
+            - {selector: ".todo-item:nth-child(1)", has_class: done, message: "После клика первая задача выполнена"}
+            - {selector: ".todo-item:nth-child(1) .toggle", text: "Вернуть", message: "Текст кнопки меняется на «Вернуть»"}
+            - {selector: "li.done", count: 2, message: "Остальные задачи не изменились"}
+        - name: Снять отметку
+          props: *todos3
+          events:
+            - {type: click, selector: ".todo-item:nth-child(2) .toggle"}
+          checks:
+            - {selector: "li.done", count: 0, message: "Выполненная задача снова стала активной"}
+            - {selector: ".todo-item:nth-child(2) .toggle", text: "Готово", message: "Текст кнопки — «Готово»"}
+        - name: Кнопки на месте
+          props: *todos3
+          checks:
+            - {selector: ".todo-item .toggle", count: 3, message: "У каждой задачи есть кнопка .toggle"}
+            - {selector: ".todo-item:nth-child(3) .toggle", text: "Готово", message: "У невыполненной задачи кнопка «Готово»"}
+        - name: Двойной клик возвращает как было
+          hidden: true
+          props: *todos3
+          events:
+            - {type: click, selector: ".todo-item:nth-child(3) .toggle"}
+            - {type: click, selector: ".todo-item:nth-child(3) .toggle"}
+          checks:
+            - {selector: "li.done", count: 1, message: "Два клика возвращают задачу в исходное состояние"}
+        - name: Новая задача тоже переключается
+          hidden: true
+          props: {initialTodos: []}
+          events:
+            - {type: input, selector: ".new-todo", value: "Новая"}
+            - {type: submit, selector: ".new-todo-form"}
+            - {type: click, selector: ".todo-item .toggle"}
+          checks:
+            - {selector: ".todo-item", has_class: done, message: "Добавленную задачу тоже можно отметить"}
+
+  - title: Фильтры
+    task:
+      title: Все, активные, выполненные
+      language: react
+      difficulty: medium
+      minutes: 20
+      statement: |
+        Добавьте между формой и списком блок фильтров:
+
+        ```html
+        <div class="filters">
+          <button class="filter-all selected">Все</button>
+          <button class="filter-active">Активные</button>
+          <button class="filter-done">Выполненные</button>
+        </div>
+        ```
+
+        * Выбранный фильтр отмечается классом `selected`; по умолчанию выбран «Все».
+        * «Активные» показывает только невыполненные задачи, «Выполненные» — только выполненные.
+        * Отфильтрованный список **вычисляйте при рендере**, не храните его в состоянии.
+        * Если задач нет совсем, показывается `<p class="empty">Задач пока нет</p>`. Если задачи
+          есть, но под фильтр не подходит ни одна, — `<p class="empty">В этом списке пусто</p>`.
+      starter: |
+        import { useState } from "react";
+
+        export function TodoApp({ initialTodos = [] }) {
+          const [todos, setTodos] = useState(initialTodos);
+          const [text, setText] = useState("");
+
+          function handleSubmit(event) {
+            event.preventDefault();
+            const value = text.trim();
+            if (!value) return;
+            setTodos((prev) => {
+              const nextId = prev.reduce((max, todo) => Math.max(max, todo.id), 0) + 1;
+              return [...prev, { id: nextId, text: value, done: false }];
+            });
+            setText("");
+          }
+
+          function toggle(id) {
+            setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo)));
+          }
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              <form className="new-todo-form" onSubmit={handleSubmit}>
+                <input
+                  className="new-todo"
+                  placeholder="Что нужно сделать?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <button type="submit">Добавить</button>
+              </form>
+              {todos.length === 0 ? (
+                <p className="empty">Задач пока нет</p>
+              ) : (
+                <ul className="todo-list">
+                  {todos.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <button className="toggle" onClick={() => toggle(todo.id)}>
+                        {todo.done ? "Вернуть" : "Готово"}
+                      </button>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      solution: |
+        import { useState } from "react";
+
+        const FILTERS = [
+          { id: "all", label: "Все" },
+          { id: "active", label: "Активные" },
+          { id: "done", label: "Выполненные" },
+        ];
+
+        export function TodoApp({ initialTodos = [] }) {
+          const [todos, setTodos] = useState(initialTodos);
+          const [text, setText] = useState("");
+          const [filter, setFilter] = useState("all");
+
+          function handleSubmit(event) {
+            event.preventDefault();
+            const value = text.trim();
+            if (!value) return;
+            setTodos((prev) => {
+              const nextId = prev.reduce((max, todo) => Math.max(max, todo.id), 0) + 1;
+              return [...prev, { id: nextId, text: value, done: false }];
+            });
+            setText("");
+          }
+
+          function toggle(id) {
+            setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo)));
+          }
+
+          const visible = todos.filter((todo) => {
+            if (filter === "active") return !todo.done;
+            if (filter === "done") return todo.done;
+            return true;
+          });
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              <form className="new-todo-form" onSubmit={handleSubmit}>
+                <input
+                  className="new-todo"
+                  placeholder="Что нужно сделать?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <button type="submit">Добавить</button>
+              </form>
+              <div className="filters">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    className={filter === f.id ? `filter-${f.id} selected` : `filter-${f.id}`}
+                    onClick={() => setFilter(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              {visible.length === 0 ? (
+                <p className="empty">{todos.length === 0 ? "Задач пока нет" : "В этом списке пусто"}</p>
+              ) : (
+                <ul className="todo-list">
+                  {visible.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <button className="toggle" onClick={() => toggle(todo.id)}>
+                        {todo.done ? "Вернуть" : "Готово"}
+                      </button>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      hints:
+        - Какое единственное новое значение нужно хранить в состоянии, чтобы реализовать фильтры?
+        - "Храните строку `filter` (`\"all\"`, `\"active\"` или `\"done\"`), а массив `visible` получайте из `todos` через `filter` прямо в теле компонента."
+        - "Кнопки удобно генерировать из массива описаний фильтров через `map`; класс собирайте как `filter-${id}` плюс `selected` для текущего. Список и сообщение `.empty` стройте по `visible`."
+      tags: [производные-значения, useState]
+      spec: {mode: render, component: TodoApp}
+      tests:
+        - name: По умолчанию все
+          props: &todos4
+            initialTodos:
+              - {id: 1, text: "Купить хлеб", done: false}
+              - {id: 2, text: "Позвонить маме", done: true}
+              - {id: 3, text: "Сделать зарядку", done: false}
+          checks:
+            - {selector: ".todo-item", count: 3, message: "Без фильтра видны все задачи"}
+            - {selector: ".filters .filter-all", has_class: selected, message: "По умолчанию выбран фильтр «Все»"}
+            - {selector: ".filters .selected", count: 1, message: "Выбран ровно один фильтр"}
+        - name: Активные
+          props: *todos4
+          events:
+            - {type: click, selector: ".filter-active"}
+          checks:
+            - {selector: ".todo-item", count: 2, message: "Видны только невыполненные задачи"}
+            - {selector: ".done", exists: false, message: "Выполненных задач в списке нет"}
+            - {selector: ".filter-active", has_class: selected, message: "Кнопка «Активные» выделена"}
+        - name: Выполненные
+          props: *todos4
+          events:
+            - {type: click, selector: ".filter-done"}
+          checks:
+            - {selector: ".todo-item", count: 1, message: "Видна одна выполненная задача"}
+            - {selector: ".todo-item .text", text: "Позвонить маме", message: "Это задача «Позвонить маме»"}
+        - name: Пустой фильтр
+          hidden: true
+          props: *todos4
+          events:
+            - {type: click, selector: ".todo-item:nth-child(2) .toggle"}
+            - {type: click, selector: ".filter-done"}
+          checks:
+            - {selector: ".empty", text: "В этом списке пусто", message: "Если под фильтр ничего не подходит — «В этом списке пусто»"}
+            - {selector: ".todo-list", exists: false, message: "Пустой список не выводится"}
+        - name: Отметка внутри фильтра
+          hidden: true
+          props: *todos4
+          events:
+            - {type: click, selector: ".filter-active"}
+            - {type: click, selector: ".todo-item:nth-child(1) .toggle"}
+          checks:
+            - {selector: ".todo-item", count: 1, message: "Отмеченная задача пропадает из «Активных»"}
+            - {selector: ".todo-item .text", text: "Сделать зарядку", message: "Осталась только «Сделать зарядку»"}
+        - name: Совсем нет задач
+          hidden: true
+          props: {initialTodos: []}
+          events:
+            - {type: click, selector: ".filter-active"}
+          checks:
+            - {selector: ".empty", text: "Задач пока нет", message: "Без задач сообщение «Задач пока нет» при любом фильтре"}
+
+  - title: Счётчик и очистка
+    task:
+      title: Сколько осталось
+      language: react
+      difficulty: easy
+      minutes: 15
+      statement: |
+        Добавьте в конец приложения подвал:
+
+        ```html
+        <footer class="todo-footer">
+          <span class="todo-count">Осталось: 2</span>
+          <button class="clear-done">Очистить выполненные</button>
+        </footer>
+        ```
+
+        * `Осталось: N` — число невыполненных задач во всём списке, независимо от фильтра.
+        * Кнопка `clear-done` удаляет все выполненные задачи. Если выполненных нет, кнопка
+          заблокирована (`disabled`).
+        * Число и доступность кнопки вычисляются при рендере.
+      starter: |
+        import { useState } from "react";
+
+        const FILTERS = [
+          { id: "all", label: "Все" },
+          { id: "active", label: "Активные" },
+          { id: "done", label: "Выполненные" },
+        ];
+
+        export function TodoApp({ initialTodos = [] }) {
+          const [todos, setTodos] = useState(initialTodos);
+          const [text, setText] = useState("");
+          const [filter, setFilter] = useState("all");
+
+          function handleSubmit(event) {
+            event.preventDefault();
+            const value = text.trim();
+            if (!value) return;
+            setTodos((prev) => {
+              const nextId = prev.reduce((max, todo) => Math.max(max, todo.id), 0) + 1;
+              return [...prev, { id: nextId, text: value, done: false }];
+            });
+            setText("");
+          }
+
+          function toggle(id) {
+            setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo)));
+          }
+
+          const visible = todos.filter((todo) => {
+            if (filter === "active") return !todo.done;
+            if (filter === "done") return todo.done;
+            return true;
+          });
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              <form className="new-todo-form" onSubmit={handleSubmit}>
+                <input
+                  className="new-todo"
+                  placeholder="Что нужно сделать?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <button type="submit">Добавить</button>
+              </form>
+              <div className="filters">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    className={filter === f.id ? `filter-${f.id} selected` : `filter-${f.id}`}
+                    onClick={() => setFilter(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              {visible.length === 0 ? (
+                <p className="empty">{todos.length === 0 ? "Задач пока нет" : "В этом списке пусто"}</p>
+              ) : (
+                <ul className="todo-list">
+                  {visible.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <button className="toggle" onClick={() => toggle(todo.id)}>
+                        {todo.done ? "Вернуть" : "Готово"}
+                      </button>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        }
+      solution: |
+        import { useState } from "react";
+
+        const FILTERS = [
+          { id: "all", label: "Все" },
+          { id: "active", label: "Активные" },
+          { id: "done", label: "Выполненные" },
+        ];
+
+        export function TodoApp({ initialTodos = [] }) {
+          const [todos, setTodos] = useState(initialTodos);
+          const [text, setText] = useState("");
+          const [filter, setFilter] = useState("all");
+
+          function handleSubmit(event) {
+            event.preventDefault();
+            const value = text.trim();
+            if (!value) return;
+            setTodos((prev) => {
+              const nextId = prev.reduce((max, todo) => Math.max(max, todo.id), 0) + 1;
+              return [...prev, { id: nextId, text: value, done: false }];
+            });
+            setText("");
+          }
+
+          function toggle(id) {
+            setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo)));
+          }
+
+          function clearDone() {
+            setTodos((prev) => prev.filter((todo) => !todo.done));
+          }
+
+          const visible = todos.filter((todo) => {
+            if (filter === "active") return !todo.done;
+            if (filter === "done") return todo.done;
+            return true;
+          });
+          const remaining = todos.filter((todo) => !todo.done).length;
+          const hasDone = remaining < todos.length;
+
+          return (
+            <div className="todo-app">
+              <h1>Мои дела</h1>
+              <form className="new-todo-form" onSubmit={handleSubmit}>
+                <input
+                  className="new-todo"
+                  placeholder="Что нужно сделать?"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <button type="submit">Добавить</button>
+              </form>
+              <div className="filters">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    className={filter === f.id ? `filter-${f.id} selected` : `filter-${f.id}`}
+                    onClick={() => setFilter(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              {visible.length === 0 ? (
+                <p className="empty">{todos.length === 0 ? "Задач пока нет" : "В этом списке пусто"}</p>
+              ) : (
+                <ul className="todo-list">
+                  {visible.map((todo) => (
+                    <li key={todo.id} className={todo.done ? "todo-item done" : "todo-item"}>
+                      <button className="toggle" onClick={() => toggle(todo.id)}>
+                        {todo.done ? "Вернуть" : "Готово"}
+                      </button>
+                      <span className="text">{todo.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <footer className="todo-footer">
+                <span className="todo-count">Осталось: {remaining}</span>
+                <button className="clear-done" onClick={clearDone} disabled={!hasDone}>
+                  Очистить выполненные
+                </button>
+              </footer>
+            </div>
+          );
+        }
+      hints:
+        - Можно ли посчитать «Осталось» и «есть ли что очищать», не добавляя нового состояния?
+        - "Число оставшихся — длина `todos.filter((t) => !t.done)`. Если оно меньше `todos.length`, значит, есть выполненные задачи."
+        - "Для очистки вызовите `setTodos((prev) => prev.filter(...))`, оставив только невыполненные, а кнопке передайте `disabled={!hasDone}`."
+      tags: [производные-значения, useState]
+      spec: {mode: render, component: TodoApp}
+      tests:
+        - name: Счётчик
+          props: &todos5
+            initialTodos:
+              - {id: 1, text: "Купить хлеб", done: false}
+              - {id: 2, text: "Позвонить маме", done: true}
+              - {id: 3, text: "Сделать зарядку", done: false}
+          checks:
+            - {selector: ".todo-footer .todo-count", text: "Осталось: 2", message: "Осталось две невыполненные задачи"}
+            - {selector: ".clear-done[disabled]", exists: false, message: "Есть что очищать — кнопка активна"}
+        - name: Счётчик после отметки
+          props: *todos5
+          events:
+            - {type: click, selector: ".todo-item:nth-child(1) .toggle"}
+          checks:
+            - {selector: ".todo-count", text: "Осталось: 1", message: "Отметка уменьшает счётчик"}
+        - name: Очистить выполненные
+          props: *todos5
+          events:
+            - {type: click, selector: ".clear-done"}
+          checks:
+            - {selector: ".todo-item", count: 2, message: "Выполненная задача удалена"}
+            - {selector: ".done", exists: false, message: "Выполненных задач не осталось"}
+            - {selector: ".clear-done[disabled]", exists: true, message: "После очистки кнопка заблокирована"}
+        - name: Счётчик не зависит от фильтра
+          hidden: true
+          props: *todos5
+          events:
+            - {type: click, selector: ".filter-done"}
+          checks:
+            - {selector: ".todo-count", text: "Осталось: 2", message: "Фильтр не влияет на счётчик"}
+        - name: Новая задача увеличивает счётчик
+          hidden: true
+          props: {initialTodos: []}
+          events:
+            - {type: input, selector: ".new-todo", value: "Первая"}
+            - {type: submit, selector: ".new-todo-form"}
+          checks:
+            - {selector: ".todo-count", text: "Осталось: 1", message: "Новая задача учитывается в счётчике"}
+            - {selector: ".clear-done[disabled]", exists: true, message: "Пока нечего очищать, кнопка заблокирована"}

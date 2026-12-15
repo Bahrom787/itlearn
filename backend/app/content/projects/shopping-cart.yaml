@@ -1,0 +1,732 @@
+slug: shopping-cart
+title: Корзина интернет-магазина
+summary: Пошагово соберите класс корзины на JavaScript — товары, суммы, количество, купоны и итоговый чек
+description: |
+  В этом мини-проекте вы напишете модуль корзины для интернет-магазина — ту часть сайта, которая
+  хранит выбранные товары и считает, сколько покупатель заплатит.
+
+  Работать будем с одним классом `Cart` и наращивать его шаг за шагом:
+
+  1. добавление товаров и список содержимого;
+  2. подсчёт количества и суммы с правильным округлением копеек;
+  3. изменение количества и удаление позиций;
+  4. купоны на скидку;
+  5. итоговый чек в виде набора строк.
+
+  Заготовка каждого шага содержит решение предыдущего, так что вы всегда продолжаете с работающего
+  кода. Пригодятся классы, методы массивов `find`, `filter`, `map`, `reduce`, шаблонные строки
+  и аккуратная работа с дробными числами.
+language: javascript
+level: beginner
+color: "#f97316"
+tags: [javascript, классы, массивы, проект]
+xp_bonus: 150
+steps:
+  - title: Добавляем товары
+    task:
+      title: Корзина и её содержимое
+      language: javascript
+      difficulty: easy
+      minutes: 15
+      tags: [классы, массивы]
+      statement: |
+        Создайте класс `Cart`. В заготовке уже есть конструктор с пустым массивом `this.items`.
+
+        Реализуйте два метода:
+
+        * `add(name, price, qty = 1)` — кладёт товар в корзину и возвращает количество **разных**
+          позиций в корзине. Если товар с таким названием уже есть, увеличивается его количество,
+          а цена остаётся прежней.
+        * `list()` — возвращает массив позиций `{ name, price, qty }` в порядке добавления.
+          Лучше возвращать копии объектов, чтобы внешний код не мог испортить корзину.
+
+        ```js
+        const cart = new Cart();
+        cart.add("Чай", 150);          // 1
+        cart.add("Печенье", 90, 3);    // 2
+        cart.add("Чай", 150, 2);       // 2 — чай уже был
+        cart.list();
+        // [{ name: "Чай", price: 150, qty: 3 }, { name: "Печенье", price: 90, qty: 3 }]
+        ```
+      starter: |
+        class Cart {
+          constructor() {
+            this.items = [];
+          }
+
+          add(name, price, qty = 1) {
+            // Добавьте товар или увеличьте количество уже лежащего в корзине
+            return 0;
+          }
+
+          list() {
+            return [];
+          }
+        }
+      solution: |
+        class Cart {
+          constructor() {
+            this.items = [];
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+        }
+      hints:
+        - "Как понять, что товар с таким названием уже лежит в корзине?"
+        - "Найдите позицию через this.items.find по полю name: если нашлась — увеличьте qty, если нет — добавьте новый объект через push."
+        - "Метод list может вернуть this.items.map((item) => ({ ...item })) — это массив копий."
+      spec:
+        mode: class
+        class: Cart
+      tests:
+        - ops: [[Cart, []], [add, ["Чай", 150]], [add, ["Печенье", 90, 3]], [list, []]]
+          expected: [null, 1, 2, [{name: "Чай", price: 150, qty: 1}, {name: "Печенье", price: 90, qty: 3}]]
+        - ops: [[Cart, []], [add, ["Чай", 150]], [add, ["Чай", 150, 2]], [list, []]]
+          expected: [null, 1, 1, [{name: "Чай", price: 150, qty: 3}]]
+        - ops: [[Cart, []], [list, []]]
+          expected: [null, []]
+        - ops: [[Cart, []], [add, ["Сыр", 400, 2]], [add, ["Хлеб", 60]], [add, ["Сыр", 400]], [list, []]]
+          expected: [null, 1, 2, 2, [{name: "Сыр", price: 400, qty: 3}, {name: "Хлеб", price: 60, qty: 1}]]
+          hidden: true
+  - title: Считаем суммы
+    task:
+      title: Количество и сумма корзины
+      language: javascript
+      difficulty: easy
+      minutes: 15
+      tags: [классы, reduce, числа]
+      statement: |
+        Продолжаем класс `Cart` из прошлого шага. Добавьте два метода:
+
+        * `count()` — общее количество единиц товара (сумма `qty` всех позиций);
+        * `subtotal()` — стоимость всех товаров без скидок: сумма `price * qty`, округлённая до копеек
+          (двух знаков после запятой).
+
+        Цены бывают дробными, а дробные числа в JavaScript складываются неточно: `0.1 + 0.2` даёт
+        `0.30000000000000004`. Поэтому результат нужно округлить.
+
+        ```js
+        const cart = new Cart();
+        cart.add("Чай", 150, 2);
+        cart.add("Печенье", 89.9, 3);
+        cart.count();     // 5
+        cart.subtotal();  // 569.7
+        ```
+
+        Пустая корзина: `count()` и `subtotal()` возвращают `0`.
+      starter: |
+        class Cart {
+          constructor() {
+            this.items = [];
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return 0;
+          }
+
+          subtotal() {
+            return 0;
+          }
+        }
+      solution: |
+        class Cart {
+          constructor() {
+            this.items = [];
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return this.items.reduce((sum, item) => sum + item.qty, 0);
+          }
+
+          subtotal() {
+            const sum = this.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+            return Math.round(sum * 100) / 100;
+          }
+        }
+      hints:
+        - "Какой метод массива сворачивает список позиций в одно число?"
+        - "В count складывайте item.qty, в subtotal — item.price * item.qty; не забудьте начальное значение 0 у reduce."
+        - "Округление до копеек: Math.round(sum * 100) / 100."
+      spec:
+        mode: class
+        class: Cart
+      tests:
+        - ops: [[Cart, []], [add, ["Чай", 150, 2]], [add, ["Печенье", 89.9, 3]], [count, []], [subtotal, []]]
+          expected: [null, 1, 2, 5, 569.7]
+        - ops: [[Cart, []], [add, ["Вода", 45]], [add, ["Вода", 45]], [count, []], [subtotal, []]]
+          expected: [null, 1, 1, 2, 90]
+        - ops: [[Cart, []], [count, []], [subtotal, []]]
+          expected: [null, 0, 0]
+          hidden: true
+        - ops: [[Cart, []], [add, ["Жвачка", 0.1]], [add, ["Леденец", 0.2]], [subtotal, []], [count, []]]
+          expected: [null, 1, 2, 0.3, 2]
+          hidden: true
+  - title: Меняем количество
+    task:
+      title: Изменение и удаление позиций
+      language: javascript
+      difficulty: easy
+      minutes: 15
+      tags: [классы, массивы, filter]
+      statement: |
+        Покупатель передумал. Добавьте в `Cart` два метода:
+
+        * `setQty(name, qty)` — задаёт новое количество товара. Возвращает `true`, если товар был
+          в корзине, и `false`, если нет. Если новое количество 0 или меньше, позиция удаляется
+          (и метод всё равно возвращает `true`).
+        * `remove(name)` — удаляет позицию целиком. Возвращает `true`, если что-то удалили, иначе `false`.
+
+        ```js
+        const cart = new Cart();
+        cart.add("Чай", 150, 2);
+        cart.add("Мёд", 520);
+        cart.setQty("Чай", 5);   // true
+        cart.setQty("Кофе", 1);  // false
+        cart.remove("Мёд");      // true
+        cart.count();            // 5
+        ```
+      starter: |
+        class Cart {
+          constructor() {
+            this.items = [];
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return this.items.reduce((sum, item) => sum + item.qty, 0);
+          }
+
+          subtotal() {
+            const sum = this.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+            return Math.round(sum * 100) / 100;
+          }
+
+          setQty(name, qty) {
+            return false;
+          }
+
+          remove(name) {
+            return false;
+          }
+        }
+      solution: |
+        class Cart {
+          constructor() {
+            this.items = [];
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return this.items.reduce((sum, item) => sum + item.qty, 0);
+          }
+
+          subtotal() {
+            const sum = this.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+            return Math.round(sum * 100) / 100;
+          }
+
+          setQty(name, qty) {
+            const item = this.items.find((it) => it.name === name);
+            if (!item) {
+              return false;
+            }
+            if (qty <= 0) {
+              return this.remove(name);
+            }
+            item.qty = qty;
+            return true;
+          }
+
+          remove(name) {
+            const before = this.items.length;
+            this.items = this.items.filter((it) => it.name !== name);
+            return this.items.length < before;
+          }
+        }
+      hints:
+        - "Что должен сделать setQty, если товара нет вообще, и что — если новое количество не больше нуля?"
+        - "Для удаления удобно пересобрать массив: this.items = this.items.filter(...) без нужного названия."
+        - "remove может сравнить длину массива до и после filter; setQty при qty <= 0 может просто вызвать this.remove(name)."
+      spec:
+        mode: class
+        class: Cart
+      tests:
+        - ops: [[Cart, []], [add, ["Чай", 150, 2]], [add, ["Мёд", 520]], [setQty, ["Чай", 5]], [setQty, ["Кофе", 1]], [remove, ["Мёд"]], [count, []]]
+          expected: [null, 1, 2, true, false, true, 5]
+        - ops: [[Cart, []], [add, ["Чай", 150, 2]], [setQty, ["Чай", 0]], [list, []]]
+          expected: [null, 1, true, []]
+        - ops: [[Cart, []], [add, ["Хлеб", 60]], [remove, ["Сыр"]], [subtotal, []]]
+          expected: [null, 1, false, 60]
+        - ops: [[Cart, []], [add, ["Хлеб", 60]], [add, ["Сок", 120]], [setQty, ["Хлеб", -3]], [remove, ["Хлеб"]], [list, []], [subtotal, []]]
+          expected: [null, 1, 2, true, false, [{name: "Сок", price: 120, qty: 1}], 120]
+          hidden: true
+        - ops: [[Cart, []], [add, ["Хлеб", 60]], [setQty, ["Хлеб", 4]], [add, ["Хлеб", 60]], [count, []], [subtotal, []]]
+          expected: [null, 1, true, 1, 5, 300]
+          hidden: true
+  - title: Скидки по купонам
+    task:
+      title: Купоны на скидку
+      language: javascript
+      difficulty: medium
+      minutes: 20
+      tags: [классы, условия, числа]
+      statement: |
+        Магазин запускает акцию. Добавьте в `Cart` поддержку купонов. Конструктор теперь должен
+        дополнительно хранить активный купон (вначале его нет).
+
+        * `applyCoupon(code)` — применяет купон и возвращает `true`. Для неизвестного кода возвращает
+          `false` и оставляет прежний купон. Одновременно действует только один купон: новый
+          заменяет старый.
+        * `discount()` — размер скидки в рублях, округлённый до копеек.
+        * `total()` — сумма к оплате: `subtotal() - discount()`, тоже округлённая до копеек.
+
+        Купоны:
+
+        | Код | Скидка |
+        | --- | --- |
+        | `SALE10` | 10% от суммы корзины |
+        | `MINUS200` | 200 ₽, если сумма корзины не меньше 1000 ₽, иначе 0 |
+
+        Скидка считается в момент вызова — если покупатель добавил товары после ввода купона,
+        скидка пересчитается. Скидка не может быть больше суммы корзины.
+
+        ```js
+        const cart = new Cart();
+        cart.add("Кофе", 500, 2);
+        cart.applyCoupon("SALE10"); // true
+        cart.discount();            // 100
+        cart.total();               // 900
+        cart.applyCoupon("FREE");   // false — действует SALE10
+        ```
+      starter: |
+        class Cart {
+          constructor() {
+            this.items = [];
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return this.items.reduce((sum, item) => sum + item.qty, 0);
+          }
+
+          subtotal() {
+            const sum = this.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+            return Math.round(sum * 100) / 100;
+          }
+
+          setQty(name, qty) {
+            const item = this.items.find((it) => it.name === name);
+            if (!item) {
+              return false;
+            }
+            if (qty <= 0) {
+              return this.remove(name);
+            }
+            item.qty = qty;
+            return true;
+          }
+
+          remove(name) {
+            const before = this.items.length;
+            this.items = this.items.filter((it) => it.name !== name);
+            return this.items.length < before;
+          }
+
+          applyCoupon(code) {
+            return false;
+          }
+
+          discount() {
+            return 0;
+          }
+
+          total() {
+            return this.subtotal();
+          }
+        }
+      solution: |
+        class Cart {
+          constructor() {
+            this.items = [];
+            this.coupon = null;
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return this.items.reduce((sum, item) => sum + item.qty, 0);
+          }
+
+          subtotal() {
+            const sum = this.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+            return Math.round(sum * 100) / 100;
+          }
+
+          setQty(name, qty) {
+            const item = this.items.find((it) => it.name === name);
+            if (!item) {
+              return false;
+            }
+            if (qty <= 0) {
+              return this.remove(name);
+            }
+            item.qty = qty;
+            return true;
+          }
+
+          remove(name) {
+            const before = this.items.length;
+            this.items = this.items.filter((it) => it.name !== name);
+            return this.items.length < before;
+          }
+
+          applyCoupon(code) {
+            if (code !== "SALE10" && code !== "MINUS200") {
+              return false;
+            }
+            this.coupon = code;
+            return true;
+          }
+
+          discount() {
+            const subtotal = this.subtotal();
+            let amount = 0;
+            if (this.coupon === "SALE10") {
+              amount = subtotal * 0.1;
+            } else if (this.coupon === "MINUS200" && subtotal >= 1000) {
+              amount = 200;
+            }
+            return Math.round(Math.min(amount, subtotal) * 100) / 100;
+          }
+
+          total() {
+            return Math.round((this.subtotal() - this.discount()) * 100) / 100;
+          }
+        }
+      hints:
+        - "Где корзина будет помнить, какой купон введён, и что там лежит, пока купона нет?"
+        - "Добавьте в конструктор this.coupon = null; applyCoupon меняет его только для известных кодов."
+        - "В discount сначала возьмите this.subtotal(), посчитайте скидку по текущему купону, ограничьте её через Math.min и округлите; total вычитает discount() из subtotal()."
+      spec:
+        mode: class
+        class: Cart
+      tests:
+        - ops: [[Cart, []], [add, ["Кофе", 500, 2]], [applyCoupon, ["SALE10"]], [discount, []], [total, []]]
+          expected: [null, 1, true, 100, 900]
+        - ops: [[Cart, []], [add, ["Чай", 300]], [applyCoupon, ["MINUS200"]], [total, []], [add, ["Торт", 800]], [discount, []], [total, []]]
+          expected: [null, 1, true, 300, 2, 200, 900]
+        - ops: [[Cart, []], [add, ["Чай", 300]], [applyCoupon, ["FREE"]], [discount, []], [total, []]]
+          expected: [null, 1, false, 0, 300]
+        - ops: [[Cart, []], [add, ["Печенье", 89.9, 3]], [applyCoupon, ["SALE10"]], [applyCoupon, ["BAD"]], [discount, []], [total, []]]
+          expected: [null, 1, true, false, 26.97, 242.73]
+          hidden: true
+        - ops: [[Cart, []], [applyCoupon, ["MINUS200"]], [discount, []], [total, []], [add, ["Сыр", 1200]], [applyCoupon, ["SALE10"]], [total, []]]
+          expected: [null, true, 0, 0, 1, true, 1080]
+          hidden: true
+  - title: Итоговый чек
+    task:
+      title: Чек для покупателя
+      language: javascript
+      difficulty: medium
+      minutes: 20
+      tags: [классы, строки, шаблонные строки]
+      statement: |
+        Последний шаг — чек. Добавьте метод `summary()`, который возвращает массив строк:
+
+        1. по строке на каждую позицию в порядке добавления: `Название × количество = сумма`;
+        2. `Товаров: N` — общее количество единиц;
+        3. `Скидка: -S` — только если скидка больше нуля;
+        4. `К оплате: T`.
+
+        Все суммы выводятся ровно с двумя знаками после запятой (используйте `toFixed(2)`).
+        Для пустой корзины чек состоит из одной строки `"Корзина пуста"`.
+
+        ```js
+        const cart = new Cart();
+        cart.add("Чай", 150, 2);
+        cart.add("Печенье", 89.9, 3);
+        cart.applyCoupon("SALE10");
+        cart.summary();
+        // [
+        //   "Чай × 2 = 300.00",
+        //   "Печенье × 3 = 269.70",
+        //   "Товаров: 5",
+        //   "Скидка: -56.97",
+        //   "К оплате: 512.73",
+        // ]
+        ```
+
+        Знак умножения — символ `×`.
+      starter: |
+        class Cart {
+          constructor() {
+            this.items = [];
+            this.coupon = null;
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return this.items.reduce((sum, item) => sum + item.qty, 0);
+          }
+
+          subtotal() {
+            const sum = this.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+            return Math.round(sum * 100) / 100;
+          }
+
+          setQty(name, qty) {
+            const item = this.items.find((it) => it.name === name);
+            if (!item) {
+              return false;
+            }
+            if (qty <= 0) {
+              return this.remove(name);
+            }
+            item.qty = qty;
+            return true;
+          }
+
+          remove(name) {
+            const before = this.items.length;
+            this.items = this.items.filter((it) => it.name !== name);
+            return this.items.length < before;
+          }
+
+          applyCoupon(code) {
+            if (code !== "SALE10" && code !== "MINUS200") {
+              return false;
+            }
+            this.coupon = code;
+            return true;
+          }
+
+          discount() {
+            const subtotal = this.subtotal();
+            let amount = 0;
+            if (this.coupon === "SALE10") {
+              amount = subtotal * 0.1;
+            } else if (this.coupon === "MINUS200" && subtotal >= 1000) {
+              amount = 200;
+            }
+            return Math.round(Math.min(amount, subtotal) * 100) / 100;
+          }
+
+          total() {
+            return Math.round((this.subtotal() - this.discount()) * 100) / 100;
+          }
+
+          summary() {
+            return [];
+          }
+        }
+      solution: |
+        class Cart {
+          constructor() {
+            this.items = [];
+            this.coupon = null;
+          }
+
+          add(name, price, qty = 1) {
+            const existing = this.items.find((item) => item.name === name);
+            if (existing) {
+              existing.qty += qty;
+            } else {
+              this.items.push({ name, price, qty });
+            }
+            return this.items.length;
+          }
+
+          list() {
+            return this.items.map((item) => ({ ...item }));
+          }
+
+          count() {
+            return this.items.reduce((sum, item) => sum + item.qty, 0);
+          }
+
+          subtotal() {
+            const sum = this.items.reduce((acc, item) => acc + item.price * item.qty, 0);
+            return Math.round(sum * 100) / 100;
+          }
+
+          setQty(name, qty) {
+            const item = this.items.find((it) => it.name === name);
+            if (!item) {
+              return false;
+            }
+            if (qty <= 0) {
+              return this.remove(name);
+            }
+            item.qty = qty;
+            return true;
+          }
+
+          remove(name) {
+            const before = this.items.length;
+            this.items = this.items.filter((it) => it.name !== name);
+            return this.items.length < before;
+          }
+
+          applyCoupon(code) {
+            if (code !== "SALE10" && code !== "MINUS200") {
+              return false;
+            }
+            this.coupon = code;
+            return true;
+          }
+
+          discount() {
+            const subtotal = this.subtotal();
+            let amount = 0;
+            if (this.coupon === "SALE10") {
+              amount = subtotal * 0.1;
+            } else if (this.coupon === "MINUS200" && subtotal >= 1000) {
+              amount = 200;
+            }
+            return Math.round(Math.min(amount, subtotal) * 100) / 100;
+          }
+
+          total() {
+            return Math.round((this.subtotal() - this.discount()) * 100) / 100;
+          }
+
+          summary() {
+            if (this.items.length === 0) {
+              return ["Корзина пуста"];
+            }
+            const lines = this.items.map(
+              (item) => `${item.name} × ${item.qty} = ${(item.price * item.qty).toFixed(2)}`,
+            );
+            lines.push(`Товаров: ${this.count()}`);
+            const discount = this.discount();
+            if (discount > 0) {
+              lines.push(`Скидка: -${discount.toFixed(2)}`);
+            }
+            lines.push(`К оплате: ${this.total().toFixed(2)}`);
+            return lines;
+          }
+        }
+      hints:
+        - "Какие методы корзины уже умеют считать всё, что нужно для чека?"
+        - "Соберите строки позиций через map и шаблонные строки, затем добавьте через push строки с количеством, скидкой и итогом."
+        - "Число с двумя знаками даёт (price * qty).toFixed(2); строку скидки добавляйте только при discount() > 0, а пустую корзину обработайте в самом начале."
+      spec:
+        mode: class
+        class: Cart
+      tests:
+        - ops: [[Cart, []], [add, ["Чай", 150, 2]], [add, ["Печенье", 89.9, 3]], [summary, []]]
+          expected: [null, 1, 2, ["Чай × 2 = 300.00", "Печенье × 3 = 269.70", "Товаров: 5", "К оплате: 569.70"]]
+        - ops: [[Cart, []], [add, ["Чай", 150, 2]], [add, ["Печенье", 89.9, 3]], [applyCoupon, ["SALE10"]], [summary, []]]
+          expected: [null, 1, 2, true, ["Чай × 2 = 300.00", "Печенье × 3 = 269.70", "Товаров: 5", "Скидка: -56.97", "К оплате: 512.73"]]
+        - ops: [[Cart, []], [summary, []]]
+          expected: [null, ["Корзина пуста"]]
+        - ops: [[Cart, []], [add, ["Хлеб", 60]], [remove, ["Хлеб"]], [summary, []]]
+          expected: [null, 1, true, ["Корзина пуста"]]
+          hidden: true
+        - ops: [[Cart, []], [add, ["Мёд", 520]], [applyCoupon, ["MINUS200"]], [summary, []]]
+          expected: [null, 1, true, ["Мёд × 1 = 520.00", "Товаров: 1", "К оплате: 520.00"]]
+          hidden: true

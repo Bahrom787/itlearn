@@ -1,0 +1,559 @@
+problems:
+  - slug: orders-per-client
+    title: Самые активные покупатели
+    language: sql
+    difficulty: easy
+    category: sql
+    interview: true
+    minutes: 15
+    tags: [JOIN, GROUP BY, агрегатные функции]
+    statement: |
+      Интернет-магазин чая хранит клиентов и их заказы:
+
+      ```
+      clients(id, name, city)
+      orders(id, client_id, amount, created_at)   -- amount в рублях
+      ```
+
+      Маркетологу нужен список клиентов, **у которых есть хотя бы один заказ**, со столбцами:
+
+      | столбец | что в нём |
+      | --- | --- |
+      | `name` | имя клиента |
+      | `orders_count` | число заказов клиента |
+      | `total_amount` | сумма всех его заказов |
+
+      Отсортируйте по `orders_count` по убыванию, при равенстве — по `name` по возрастанию.
+
+      **Пример** для исходных данных задачи:
+
+      ```
+      name  | orders_count | total_amount
+      Алина | 3            | 2600
+      Вера  | 2            | 3150
+      Борис | 1            | 450
+      ```
+
+      Глеб ничего не заказывал, поэтому его в отчёте нет. Скрытые тесты добавляют новые
+      заказы, так что запрос должен считать по данным, а не возвращать готовые числа.
+    starter: |
+      -- Напишите запрос
+      SELECT name
+      FROM clients;
+    solution: |
+      SELECT c.name,
+             COUNT(*) AS orders_count,
+             SUM(o.amount) AS total_amount
+      FROM clients AS c
+      JOIN orders AS o ON o.client_id = c.id
+      GROUP BY c.id, c.name
+      ORDER BY orders_count DESC, c.name;
+    hints:
+      - "Данные лежат в двух таблицах. Какой вид соединения оставит только клиентов, у которых есть заказы?"
+      - "Соедините clients и orders через INNER JOIN по client_id, затем сгруппируйте строки по клиенту и посчитайте COUNT(*) и SUM(amount)."
+      - "Дайте столбцам имена через AS (orders_count, total_amount) и добавьте ORDER BY orders_count DESC, name. Группируйте по id клиента: два клиента могут оказаться тёзками."
+    spec:
+      ordered: true
+      setup: |
+        CREATE TABLE clients (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT);
+        CREATE TABLE orders (id INTEGER PRIMARY KEY, client_id INTEGER REFERENCES clients(id), amount INTEGER NOT NULL, created_at TEXT);
+        INSERT INTO clients VALUES (1, 'Алина', 'Казань'), (2, 'Борис', 'Самара'), (3, 'Вера', 'Казань'), (4, 'Глеб', 'Тверь');
+        INSERT INTO orders VALUES
+          (1, 1, 1200, '2026-03-01'), (2, 1, 800, '2026-03-05'), (3, 2, 450, '2026-03-02'),
+          (4, 3, 3000, '2026-03-03'), (5, 3, 150, '2026-03-07'), (6, 1, 600, '2026-03-09');
+    tests:
+      - expected:
+          columns: [name, orders_count, total_amount]
+          rows: [["Алина", 3, 2600], ["Вера", 2, 3150], ["Борис", 1, 450]]
+      - name: Новые заказы меняют рейтинг
+        setup: "INSERT INTO orders VALUES (7, 4, 500, '2026-03-10'), (8, 2, 100, '2026-03-11'), (9, 2, 100, '2026-03-12');"
+        expected:
+          columns: [name, orders_count, total_amount]
+          rows: [["Алина", 3, 2600], ["Борис", 3, 650], ["Вера", 2, 3150], ["Глеб", 1, 500]]
+        hidden: true
+      - name: Тёзки
+        setup: "INSERT INTO clients VALUES (5, 'Вера', 'Омск'); INSERT INTO orders VALUES (10, 5, 99, '2026-03-12');"
+        expected:
+          columns: [name, orders_count, total_amount]
+          rows: [["Алина", 3, 2600], ["Вера", 2, 3150], ["Борис", 1, 450], ["Вера", 1, 99]]
+        hidden: true
+      - name: Заказов нет
+        setup: "DELETE FROM orders;"
+        expected:
+          columns: [name, orders_count, total_amount]
+          rows: []
+        hidden: true
+      - name: Один клиент
+        setup: "DELETE FROM orders WHERE client_id <> 3;"
+        expected:
+          rows: [["Вера", 2, 3150]]
+
+  - slug: clients-without-orders
+    title: Кто ещё ничего не купил
+    language: sql
+    difficulty: easy
+    category: sql
+    interview: true
+    minutes: 15
+    tags: [LEFT JOIN, "NULL", подзапросы]
+    statement: |
+      Тот же магазин чая хочет отправить промокод клиентам, которые зарегистрировались, но
+      **ещё не сделали ни одного заказа**.
+
+      ```
+      clients(id, name, city)
+      orders(id, client_id, amount, created_at)
+      ```
+
+      Выведите один столбец `name` — имена таких клиентов, отсортированные по алфавиту.
+
+      **Пример** для исходных данных:
+
+      ```
+      name
+      Глеб
+      ```
+
+      Осторожно: в таблице `orders` бывают заказы гостей без регистрации — у них
+      `client_id` равен `NULL`. Запрос должен работать и в этом случае.
+    starter: |
+      -- Напишите запрос
+      SELECT name
+      FROM clients;
+    solution: |
+      SELECT c.name
+      FROM clients AS c
+      LEFT JOIN orders AS o ON o.client_id = c.id
+      WHERE o.id IS NULL
+      ORDER BY c.name;
+    hints:
+      - "Какое соединение сохранит клиента в результате, даже если у него нет ни одного заказа? Что окажется в столбцах заказа у такой строки?"
+      - "LEFT JOIN orders даст для клиента без заказов строку, где все поля из orders равны NULL. Отфильтруйте такие строки через WHERE o.id IS NULL."
+      - "Вариант с NOT IN (SELECT client_id FROM orders) ломается, если среди client_id есть NULL: сравнение с NULL никогда не даёт TRUE. Если хотите подзапрос — используйте NOT EXISTS."
+    spec:
+      ordered: true
+      setup: |
+        CREATE TABLE clients (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT);
+        CREATE TABLE orders (id INTEGER PRIMARY KEY, client_id INTEGER REFERENCES clients(id), amount INTEGER NOT NULL, created_at TEXT);
+        INSERT INTO clients VALUES (1, 'Алина', 'Казань'), (2, 'Борис', 'Самара'), (3, 'Вера', 'Казань'), (4, 'Глеб', 'Тверь');
+        INSERT INTO orders VALUES
+          (1, 1, 1200, '2026-03-01'), (2, 1, 800, '2026-03-05'), (3, 2, 450, '2026-03-02'),
+          (4, 3, 3000, '2026-03-03'), (5, 3, 150, '2026-03-07');
+    tests:
+      - expected:
+          columns: [name]
+          rows: [["Глеб"]]
+      - name: Новые клиенты
+        setup: "INSERT INTO clients VALUES (5, 'Дарья', 'Омск'), (6, 'Арсений', NULL);"
+        expected:
+          columns: [name]
+          rows: [["Арсений"], ["Глеб"], ["Дарья"]]
+      - name: Глеб сделал заказ
+        setup: "INSERT INTO orders VALUES (6, 4, 300, '2026-03-08');"
+        expected:
+          columns: [name]
+          rows: []
+        hidden: true
+      - name: Заказ гостя без регистрации
+        setup: "INSERT INTO orders VALUES (7, NULL, 250, '2026-03-09'); INSERT INTO clients VALUES (7, 'Ева', 'Сочи');"
+        expected:
+          columns: [name]
+          rows: [["Глеб"], ["Ева"]]
+        hidden: true
+      - name: Никто не покупал
+        setup: "DELETE FROM orders;"
+        expected:
+          columns: [name]
+          rows: [["Алина"], ["Борис"], ["Вера"], ["Глеб"]]
+        hidden: true
+
+  - slug: monthly-revenue
+    title: Выручка по месяцам
+    language: sql
+    difficulty: medium
+    category: sql
+    interview: false
+    minutes: 20
+    tags: [GROUP BY, HAVING, даты]
+    statement: |
+      Финансовый отдел сервиса доставки цветов строит отчёт по выручке.
+
+      ```
+      orders(id, client_id, amount, status, created_at)
+      ```
+
+      * `status` — `'paid'`, `'cancelled'` или `'refunded'`; в выручку идут только `'paid'`;
+      * `created_at` — дата `'YYYY-MM-DD'` или дата со временем `'YYYY-MM-DD HH:MM:SS'`.
+
+      Выведите столбцы:
+
+      | столбец | что в нём |
+      | --- | --- |
+      | `month` | месяц в формате `'YYYY-MM'` |
+      | `revenue` | сумма оплаченных заказов за месяц |
+      | `paid_orders` | число оплаченных заказов за месяц |
+
+      В отчёт попадают только месяцы с выручкой **не меньше 1000**. Сортировка — по `month`
+      по возрастанию.
+
+      **Пример** для исходных данных:
+
+      ```
+      month   | revenue | paid_orders
+      2026-01 | 1200    | 2
+      2026-03 | 1750    | 2
+      ```
+
+      Февраль (700) не дотянул до порога. Подсказка: месяц из даты можно получить через
+      `strftime('%Y-%m', created_at)` или `substr(created_at, 1, 7)`.
+    starter: |
+      -- Напишите запрос
+      SELECT created_at, amount
+      FROM orders;
+    solution: |
+      SELECT strftime('%Y-%m', created_at) AS month,
+             SUM(amount) AS revenue,
+             COUNT(*) AS paid_orders
+      FROM orders
+      WHERE status = 'paid'
+      GROUP BY month
+      HAVING SUM(amount) >= 1000
+      ORDER BY month;
+    hints:
+      - "Какие строки нужно отбросить до группировки, а какие группы — после?"
+      - "Фильтр по статусу ставится в WHERE (он работает со строками), а порог по сумме — в HAVING (он работает с группами)."
+      - "Сгруппируйте по strftime('%Y-%m', created_at), посчитайте SUM(amount) и COUNT(*), добавьте HAVING SUM(amount) >= 1000 и ORDER BY month."
+    spec:
+      ordered: true
+      setup: |
+        CREATE TABLE orders (id INTEGER PRIMARY KEY, client_id INTEGER, amount INTEGER NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL);
+        INSERT INTO orders VALUES
+          (1, 1, 700, 'paid', '2026-01-05'), (2, 2, 500, 'paid', '2026-01-20'),
+          (3, 1, 900, 'cancelled', '2026-01-21'), (4, 3, 300, 'paid', '2026-02-02'),
+          (5, 2, 400, 'paid', '2026-02-14'), (6, 3, 1500, 'paid', '2026-03-01'),
+          (7, 1, 200, 'refunded', '2026-03-03'), (8, 2, 250, 'paid', '2026-03-30');
+    tests:
+      - expected:
+          columns: [month, revenue, paid_orders]
+          rows: [["2026-01", 1200, 2], ["2026-03", 1750, 2]]
+      - name: Февраль догнал, появился декабрь
+        setup: "INSERT INTO orders VALUES (9, 1, 400, 'paid', '2026-02-28'), (10, 3, 5000, 'paid', '2025-12-31');"
+        expected:
+          columns: [month, revenue, paid_orders]
+          rows: [["2025-12", 5000, 1], ["2026-01", 1200, 2], ["2026-02", 1100, 3], ["2026-03", 1750, 2]]
+        hidden: true
+      - name: Дата со временем и ровно 1000
+        setup: "INSERT INTO orders VALUES (11, 1, 1000, 'paid', '2026-04-01 09:30:00'), (12, 2, 9000, 'cancelled', '2026-05-02 10:00:00');"
+        expected:
+          columns: [month, revenue, paid_orders]
+          rows: [["2026-01", 1200, 2], ["2026-03", 1750, 2], ["2026-04", 1000, 1]]
+        hidden: true
+      - name: Всё отменено
+        setup: "UPDATE orders SET status = 'cancelled';"
+        expected:
+          columns: [month, revenue, paid_orders]
+          rows: []
+        hidden: true
+      - name: Только январь
+        setup: "DELETE FROM orders WHERE created_at >= '2026-02';"
+        expected:
+          rows: [["2026-01", 1200, 2]]
+
+  - slug: top-product-per-category
+    title: Хит продаж в каждой категории
+    language: sql
+    difficulty: medium
+    category: sql
+    interview: true
+    minutes: 25
+    tags: [оконные функции, RANK, GROUP BY]
+    statement: |
+      Детский магазин хочет повесить на полки таблички «Хит продаж».
+
+      ```
+      products(id, name, category)
+      sales(id, product_id, qty)     -- одна строка — одна продажа, qty штук
+      ```
+
+      Для каждой категории найдите товар (или товары), проданный в наибольшем
+      **суммарном** количестве. Если несколько товаров категории делят первое место, выведите
+      их все. Товары без продаж не участвуют.
+
+      Столбцы: `category`, `product`, `total_qty`. Сортировка — по `category`, затем по
+      `product`.
+
+      **Пример** для исходных данных:
+
+      ```
+      category   | product | total_qty
+      Игрушки    | Мяч     | 2
+      Игрушки    | Пазл    | 2
+      Канцелярия | Ручка   | 7
+      Книги      | Роман   | 10
+      ```
+
+      Подойдёт оконная функция `RANK()` или подзапрос с максимумом по категории.
+    starter: |
+      -- Напишите запрос
+      SELECT p.category, p.name AS product, s.qty AS total_qty
+      FROM products AS p
+      JOIN sales AS s ON s.product_id = p.id;
+    solution: |
+      WITH totals AS (
+        SELECT p.category,
+               p.name AS product,
+               SUM(s.qty) AS total_qty
+        FROM products AS p
+        JOIN sales AS s ON s.product_id = p.id
+        GROUP BY p.id, p.category, p.name
+      ),
+      ranked AS (
+        SELECT category, product, total_qty,
+               RANK() OVER (PARTITION BY category ORDER BY total_qty DESC) AS place
+        FROM totals
+      )
+      SELECT category, product, total_qty
+      FROM ranked
+      WHERE place = 1
+      ORDER BY category, product;
+    hints:
+      - "Сначала нужно получить суммарные продажи каждого товара. Как потом внутри каждой категории понять, кто на первом месте?"
+      - "Посчитайте суммы в CTE (WITH totals AS ...), а затем пронумеруйте товары внутри категории оконной функцией RANK() OVER (PARTITION BY category ORDER BY total_qty DESC)."
+      - "RANK даёт одинаковое место равным значениям — оставьте строки с place = 1. ROW_NUMBER здесь не подходит: он потеряет второй товар при ничьей."
+    spec:
+      ordered: true
+      setup: |
+        CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL);
+        CREATE TABLE sales (id INTEGER PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id), qty INTEGER NOT NULL);
+        INSERT INTO products VALUES
+          (1, 'Блокнот', 'Канцелярия'), (2, 'Ручка', 'Канцелярия'), (3, 'Пазл', 'Игрушки'),
+          (4, 'Мяч', 'Игрушки'), (5, 'Роман', 'Книги'), (6, 'Комикс', 'Книги'), (8, 'Глобус', 'Наука');
+        INSERT INTO sales VALUES
+          (1, 1, 5), (2, 2, 3), (3, 2, 4), (4, 3, 2), (5, 4, 2), (6, 5, 10), (7, 6, 1), (8, 1, 1);
+    tests:
+      - expected:
+          columns: [category, product, total_qty]
+          rows: [["Игрушки", "Мяч", 2], ["Игрушки", "Пазл", 2], ["Канцелярия", "Ручка", 7], ["Книги", "Роман", 10]]
+      - name: Ничья разрешилась, новая категория
+        setup: "INSERT INTO sales VALUES (9, 3, 5), (10, 8, 1);"
+        expected:
+          columns: [category, product, total_qty]
+          rows: [["Игрушки", "Пазл", 7], ["Канцелярия", "Ручка", 7], ["Книги", "Роман", 10], ["Наука", "Глобус", 1]]
+        hidden: true
+      - name: Новая ничья
+        setup: "INSERT INTO sales VALUES (11, 1, 1);"
+        expected:
+          columns: [category, product, total_qty]
+          rows: [["Игрушки", "Мяч", 2], ["Игрушки", "Пазл", 2], ["Канцелярия", "Блокнот", 7], ["Канцелярия", "Ручка", 7], ["Книги", "Роман", 10]]
+        hidden: true
+      - name: Много мелких продаж побеждают одну крупную
+        setup: "INSERT INTO sales VALUES (12, 6, 4), (13, 6, 4), (14, 6, 2);"
+        expected:
+          columns: [category, product, total_qty]
+          rows: [["Игрушки", "Мяч", 2], ["Игрушки", "Пазл", 2], ["Канцелярия", "Ручка", 7], ["Книги", "Комикс", 11]]
+        hidden: true
+
+  - slug: running-balance
+    title: Остаток на счёте после каждой операции
+    language: sql
+    difficulty: medium
+    category: sql
+    interview: true
+    minutes: 25
+    tags: [оконные функции, накопительная сумма]
+    statement: |
+      Онлайн-кошелёк показывает выписку, где рядом с каждой операцией виден остаток после неё.
+
+      ```
+      transactions(id, account, op_date, amount)   -- amount > 0 пополнение, < 0 списание
+      ```
+
+      Для **каждой** операции выведите `account`, `op_date`, `amount` и `balance` — сумму
+      всех операций этого счёта до неё включительно. Порядок операций внутри счёта — по
+      `op_date`, а в один день — по `id`. Счета начинают с нуля.
+
+      Итоговая сортировка: `account`, `op_date`, `id`.
+
+      **Пример** для исходных данных:
+
+      ```
+      account | op_date    | amount | balance
+      A-1     | 2026-05-01 | 1000   | 1000
+      A-1     | 2026-05-02 | 200    | 1200
+      A-1     | 2026-05-03 | -300   | 900
+      B-7     | 2026-05-02 | 500    | 500
+      B-7     | 2026-05-02 | -100   | 400
+      B-7     | 2026-05-04 | 50     | 450
+      ```
+    starter: |
+      -- Напишите запрос
+      SELECT account, op_date, amount, amount AS balance
+      FROM transactions
+      ORDER BY account, op_date, id;
+    solution: |
+      SELECT account,
+             op_date,
+             amount,
+             SUM(amount) OVER (
+               PARTITION BY account
+               ORDER BY op_date, id
+               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+             ) AS balance
+      FROM transactions
+      ORDER BY account, op_date, id;
+    hints:
+      - "Чем оконная функция отличается от GROUP BY? Нужны ли здесь схлопнутые строки?"
+      - "SUM(amount) OVER (PARTITION BY account ORDER BY ...) считает накопительную сумму отдельно по каждому счёту, сохраняя все строки."
+      - "Упорядочьте окно по op_date, id: если оставить только op_date, две операции одного дня станут «равными» и получат одинаковый остаток. Явная рамка ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW тоже решает эту проблему."
+    spec:
+      ordered: true
+      setup: |
+        CREATE TABLE transactions (id INTEGER PRIMARY KEY, account TEXT NOT NULL, op_date TEXT NOT NULL, amount INTEGER NOT NULL);
+        INSERT INTO transactions VALUES
+          (1, 'A-1', '2026-05-01', 1000), (2, 'A-1', '2026-05-03', -300), (3, 'B-7', '2026-05-02', 500),
+          (4, 'A-1', '2026-05-02', 200), (5, 'B-7', '2026-05-02', -100), (6, 'B-7', '2026-05-04', 50);
+    tests:
+      - expected:
+          columns: [account, op_date, amount, balance]
+          rows:
+            - ["A-1", "2026-05-01", 1000, 1000]
+            - ["A-1", "2026-05-02", 200, 1200]
+            - ["A-1", "2026-05-03", -300, 900]
+            - ["B-7", "2026-05-02", 500, 500]
+            - ["B-7", "2026-05-02", -100, 400]
+            - ["B-7", "2026-05-04", 50, 450]
+      - name: Ранние операции и новый счёт
+        setup: "INSERT INTO transactions VALUES (7, 'C-3', '2026-04-30', 70), (8, 'A-1', '2026-04-30', -50);"
+        expected:
+          columns: [account, op_date, amount, balance]
+          rows:
+            - ["A-1", "2026-04-30", -50, -50]
+            - ["A-1", "2026-05-01", 1000, 950]
+            - ["A-1", "2026-05-02", 200, 1150]
+            - ["A-1", "2026-05-03", -300, 850]
+            - ["B-7", "2026-05-02", 500, 500]
+            - ["B-7", "2026-05-02", -100, 400]
+            - ["B-7", "2026-05-04", 50, 450]
+            - ["C-3", "2026-04-30", 70, 70]
+        hidden: true
+      - name: Три операции в один день
+        setup: "INSERT INTO transactions VALUES (9, 'B-7', '2026-05-02', 1), (10, 'B-7', '2026-05-04', -450);"
+        expected:
+          columns: [account, op_date, amount, balance]
+          rows:
+            - ["A-1", "2026-05-01", 1000, 1000]
+            - ["A-1", "2026-05-02", 200, 1200]
+            - ["A-1", "2026-05-03", -300, 900]
+            - ["B-7", "2026-05-02", 500, 500]
+            - ["B-7", "2026-05-02", -100, 400]
+            - ["B-7", "2026-05-02", 1, 401]
+            - ["B-7", "2026-05-04", 50, 451]
+            - ["B-7", "2026-05-04", -450, 1]
+        hidden: true
+      - name: Один счёт
+        setup: "DELETE FROM transactions WHERE account = 'A-1';"
+        expected:
+          rows:
+            - ["B-7", "2026-05-02", 500, 500]
+            - ["B-7", "2026-05-02", -100, 400]
+            - ["B-7", "2026-05-04", 50, 450]
+
+  - slug: longest-visit-streak
+    title: Самая длинная серия тренировок
+    language: sql
+    difficulty: hard
+    category: sql
+    interview: false
+    minutes: 40
+    tags: [оконные функции, ROW_NUMBER, даты, CTE]
+    statement: |
+      Фитнес-клуб дарит абонемент тому, кто дольше всех ходил на тренировки **каждый день
+      без пропусков**. Отметки турникета лежат в таблице:
+
+      ```
+      visits(id, member, visit_day)   -- visit_day в формате 'YYYY-MM-DD'
+      ```
+
+      Один человек может пройти через турникет несколько раз за день — такие отметки
+      считаются одним днём.
+
+      Для каждого посетителя найдите длину самой длинной серии подряд идущих календарных
+      дней с посещениями. Столбцы: `member`, `best_streak`. Сортировка — по `best_streak` по
+      убыванию, затем по `member`.
+
+      **Пример** для исходных данных:
+
+      ```
+      member | best_streak
+      Эля    | 4            -- 27.02 → 02.03: серия переходит через конец февраля
+      Оля    | 3
+      Макс   | 2
+      Ник    | 1
+      ```
+
+      Подсказка: `julianday(visit_day)` превращает дату в число дней, и у подряд идущих дат
+      эти числа отличаются ровно на 1.
+    starter: |
+      -- Напишите запрос
+      SELECT member, COUNT(*) AS best_streak
+      FROM visits
+      GROUP BY member;
+    solution: |
+      WITH days AS (
+        SELECT DISTINCT member, visit_day
+        FROM visits
+      ),
+      islands AS (
+        SELECT member,
+               julianday(visit_day)
+                 - ROW_NUMBER() OVER (PARTITION BY member ORDER BY visit_day) AS island
+        FROM days
+      ),
+      streaks AS (
+        SELECT member, COUNT(*) AS streak
+        FROM islands
+        GROUP BY member, island
+      )
+      SELECT member, MAX(streak) AS best_streak
+      FROM streaks
+      GROUP BY member
+      ORDER BY best_streak DESC, member;
+    hints:
+      - "Если пронумеровать дни посещений человека по порядку (1, 2, 3, …), что происходит с разностью «номер дня в календаре минус порядковый номер» внутри одной серии?"
+      - "Внутри серии подряд идущих дней разность julianday(visit_day) - ROW_NUMBER() OVER (PARTITION BY member ORDER BY visit_day) постоянна, а при пропуске меняется. Это ключ «острова»."
+      - "Сначала уберите повторы одного дня через SELECT DISTINCT member, visit_day — иначе нумерация собьётся. Затем сгруппируйте по (member, острову), посчитайте длины серий и возьмите MAX по каждому посетителю."
+    spec:
+      ordered: true
+      setup: |
+        CREATE TABLE visits (id INTEGER PRIMARY KEY, member TEXT NOT NULL, visit_day TEXT NOT NULL);
+        INSERT INTO visits (member, visit_day) VALUES
+          ('Оля', '2026-03-01'), ('Оля', '2026-03-02'), ('Оля', '2026-03-03'), ('Оля', '2026-03-05'), ('Оля', '2026-03-06'),
+          ('Макс', '2026-03-01'), ('Макс', '2026-03-01'), ('Макс', '2026-03-02'), ('Макс', '2026-03-04'),
+          ('Ник', '2026-03-10'),
+          ('Эля', '2026-03-02'), ('Эля', '2026-02-27'), ('Эля', '2026-03-01'), ('Эля', '2026-02-28');
+    tests:
+      - expected:
+          columns: [member, best_streak]
+          rows: [["Эля", 4], ["Оля", 3], ["Макс", 2], ["Ник", 1]]
+      - name: Ник взялся за ум
+        setup: "INSERT INTO visits (member, visit_day) VALUES ('Ник', '2026-03-11'), ('Ник', '2026-03-12'), ('Ник', '2026-03-13'), ('Ник', '2026-03-14'), ('Ник', '2026-03-15');"
+        expected:
+          columns: [member, best_streak]
+          rows: [["Ник", 6], ["Эля", 4], ["Оля", 3], ["Макс", 2]]
+        hidden: true
+      - name: Повторные отметки и ничья
+        setup: "INSERT INTO visits (member, visit_day) VALUES ('Макс', '2026-03-03'), ('Макс', '2026-03-03'), ('Макс', '2026-03-02'), ('Макс', '2026-03-02');"
+        expected:
+          columns: [member, best_streak]
+          rows: [["Макс", 4], ["Эля", 4], ["Оля", 3], ["Ник", 1]]
+        hidden: true
+      - name: Високосный год
+        setup: "INSERT INTO visits (member, visit_day) VALUES ('Юра', '2028-02-28'), ('Юра', '2028-02-29'), ('Юра', '2028-03-01'), ('Юра', '2028-03-02'), ('Юра', '2028-03-03');"
+        expected:
+          columns: [member, best_streak]
+          rows: [["Юра", 5], ["Эля", 4], ["Оля", 3], ["Макс", 2], ["Ник", 1]]
+        hidden: true
+      - name: Две серии одной длины
+        setup: "DELETE FROM visits WHERE member <> 'Оля'; INSERT INTO visits (member, visit_day) VALUES ('Оля', '2026-03-07');"
+        expected:
+          rows: [["Оля", 3]]

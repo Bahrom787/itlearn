@@ -1,0 +1,12 @@
+{
+  "name": "itlearn-judge",
+  "private": true,
+  "description": "Runtime dependencies of the ITLearn judge (installed into the sandbox image at /opt/judge).",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,25 @@
+slug: mini-calc
+title: Мини-калькулятор
+summary: Два шага к калькулятору
+description: Постройте калькулятор из двух функций по шагам.
+language: python
+xp_bonus: 50
+steps:
+  - title: Сложение
+    task:
+      title: Сумма
+      language: python
+      statement: Функция plus(a, b) возвращает сумму.
+      starter: "def plus(a, b):\n    pass\n"
+      solution: "def plus(a, b):\n    return a + b\n"
+      spec: {function: plus}
+      tests: [{args: [1, 1], expected: 2}]
+  - title: Вычитание
+    task:
+      title: Разность
+      language: python
+      statement: Функция minus(a, b) возвращает разность.
+      starter: "def minus(a, b):\n    pass\n"
+      solution: "def minus(a, b):\n    return a - b\n"
+      spec: {function: minus}
+      tests: [{args: [3, 1], expected: 2}]

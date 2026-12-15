@@ -1,0 +1,8 @@
+slug: py-interview-test
+title: Python собеседование
+description: Вопросы для проверки
+topic: python
+questions:
+  - question: Что такое список?
+    answer: Изменяемая упорядоченная коллекция.
+problems: [double-it]

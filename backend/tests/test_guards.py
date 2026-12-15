@@ -1,0 +1,35 @@
+"""Access rules that the UI relies on but the API must enforce on its own."""
+
+from app.routers import admin as admin_router
+
+
+async def test_project_steps_unlock_in_order(client, admin, content):
+    r = await client.post("/api/tasks/mini-calc-step-2/submit", json={"code": "def minus(a, b):\n    return a - b\n"})
+    assert r.status_code == 403
+    assert (await client.get("/api/tasks/mini-calc-step-2")).status_code == 403
+    assert (await admin.get("/api/tasks/mini-calc-step-2")).status_code == 200  # admins can preview
+    await client.post("/api/tasks/mini-calc-step-1/submit", json={"code": "def plus(a, b):\n    return a + b\n"})
+    r = await client.post("/api/tasks/mini-calc-step-2/submit", json={"code": "def minus(a, b):\n    return a - b\n"})
+    assert r.status_code == 200 and r.json()["status"] == "passed"
+
+
+async def test_hints_without_ai_end_gracefully(client, content, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "openrouter_api_key", "")
+    for _ in range(2):
+        assert (await client.post("/api/tasks/py-test-add/hint")).json()["source"] == "author"
+    r = await client.post("/api/tasks/py-test-add/hint")
+    assert r.status_code == 200 and r.json()["exhausted"] is True and r.json()["source"] == "none"
+
+
+async def test_problem_from_content_files_cannot_be_deleted_after_edit(admin, content, monkeypatch):
+    monkeypatch.setattr(admin_router, "file_slugs", lambda: {"courses": set(), "lessons": set(), "problems": {"double-it"}})
+    task = (await admin.get("/api/admin/tasks/double-it")).json()
+    assert task  # exists
+    assert (await admin.delete("/api/admin/problems/double-it")).status_code == 409
+
+
+async def test_problems_category_other(client, content):
+    r = (await client.get("/api/problems", params={"category": "other"})).json()
+    assert all(not x.get("category") for x in r["items"])

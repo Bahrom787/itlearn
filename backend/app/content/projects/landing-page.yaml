@@ -1,0 +1,576 @@
+slug: landing-page
+title: Личная страница-визитка
+summary: Одностраничный сайт о себе за четыре шага — от семантической разметки до адаптивных стилей
+description: |
+  В этом проекте вы соберёте свою первую законченную страницу — визитку, которую не стыдно показать.
+
+  Что получится в итоге:
+
+  - шапка с именем и навигацией по разделам страницы;
+  - разделы «Обо мне», «Навыки» и «Контакты» с фотографией, списком и формой обратной связи;
+  - аккуратное оформление на CSS-переменных и Flexbox;
+  - сетка навыков на Grid, плавные эффекты наведения и раскладка, которая перестраивается на телефоне.
+
+  Первые два шага — разметка на HTML, следующие два — стили. Каждый шаг начинается с результата
+  предыдущего, так что страница растёт у вас на глазах. Пригодятся знания из курсов
+  «HTML с нуля» и «CSS с нуля».
+language: html
+level: beginner
+color: "#e34f26"
+tags: [html, css, вёрстка, портфолио]
+xp_bonus: 150
+steps:
+  - title: Каркас страницы
+    task:
+      title: Каркас страницы-визитки
+      language: html
+      difficulty: easy
+      minutes: 15
+      tags: [семантика, навигация]
+      statement: |
+        Соберите скелет одностраничного сайта. Наполнять разделы пока не нужно.
+
+        - В `head` добавьте `meta name="viewport"` — страница будет адаптивной.
+        - `header` с заголовком `h1` (ваше имя) и навигацией `nav` ровно из трёх ссылок-якорей:
+          `#about`, `#skills` и `#contact`.
+        - Один `main` с тремя разделами `section` с `id` `about`, `skills` и `contact`.
+          В каждом разделе — заголовок `h2`.
+        - Подвал `footer`.
+      starter: |
+        <!DOCTYPE html>
+        <html lang="ru">
+          <head>
+            <meta charset="utf-8">
+            <title>Моя страница</title>
+          </head>
+          <body>
+          </body>
+        </html>
+      solution: |
+        <!DOCTYPE html>
+        <html lang="ru">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Иван Петров — начинающий веб-разработчик</title>
+            <link rel="stylesheet" href="styles.css">
+          </head>
+          <body>
+            <header>
+              <h1>Иван Петров</h1>
+              <nav>
+                <a href="#about">Обо мне</a>
+                <a href="#skills">Навыки</a>
+                <a href="#contact">Контакты</a>
+              </nav>
+            </header>
+
+            <main>
+              <section id="about">
+                <h2>Обо мне</h2>
+              </section>
+
+              <section id="skills">
+                <h2>Навыки</h2>
+              </section>
+
+              <section id="contact">
+                <h2>Контакты</h2>
+              </section>
+            </main>
+
+            <footer>
+              <p>&copy; 2026 Иван Петров</p>
+            </footer>
+          </body>
+        </html>
+      hints:
+        - "Из каких крупных смысловых частей состоит почти любая страница? Какие теги HTML им соответствуют?"
+        - "Ссылка-якорь ведёт к элементу с тем же id: href начинается с решётки, а у раздела id пишется без неё."
+        - "Начните с `<header>`, внутри — `h1` и `nav` с тремя ссылками вида `<a href=\"#about\">Обо мне</a>`."
+      tests:
+        - name: Шапка
+          checks:
+            - {selector: "header h1", exists: true, message: "В header есть заголовок h1"}
+            - {selector: "header nav a", count: 3, message: "В навигации ровно три ссылки"}
+        - name: Якорные ссылки
+          checks:
+            - {selector: "nav a[href='#about']", exists: true, message: "Есть ссылка на #about"}
+            - {selector: "nav a[href='#skills']", exists: true, message: "Есть ссылка на #skills"}
+            - {selector: "nav a[href='#contact']", exists: true, message: "Есть ссылка на #contact"}
+        - name: Разделы
+          checks:
+            - {selector: "main section#about h2", exists: true, message: "Раздел #about с заголовком h2 лежит в main"}
+            - {selector: "main section#skills h2", exists: true, message: "Раздел #skills с заголовком h2 лежит в main"}
+            - {selector: "main section#contact h2", exists: true, message: "Раздел #contact с заголовком h2 лежит в main"}
+        - name: Служебная часть и подвал
+          hidden: true
+          checks:
+            - {selector: "head meta[name='viewport']", attr: content, contains: "width=device-width", message: "В head есть meta viewport"}
+            - {selector: "main", count: 1, message: "На странице один main"}
+            - {selector: "footer", exists: true, message: "Есть подвал footer"}
+
+  - title: Наполняем разделы
+    task:
+      title: Фото, навыки и форма обратной связи
+      language: html
+      difficulty: medium
+      minutes: 20
+      tags: [изображения, списки, формы]
+      statement: |
+        Наполните разделы, которые вы создали на прошлом шаге.
+
+        - **Обо мне** (`#about`): фотография `img` с осмысленным непустым `alt`, атрибутами `width`
+          и `height`, и абзац `p` о себе.
+        - **Навыки** (`#skills`): маркированный список `ul` минимум из четырёх пунктов.
+        - **Контакты** (`#contact`): форма `form` с полями:
+          - почта — `input` с `type="email"`, `id="email"`, `name="email"`, обязательное,
+            с подписью `label for="email"`;
+          - сообщение — `textarea` с `id="message"` и `name="message"` и подписью `label for="message"`;
+          - кнопка `button` с `type="submit"`.
+      starter: |
+        <!DOCTYPE html>
+        <html lang="ru">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Иван Петров — начинающий веб-разработчик</title>
+            <link rel="stylesheet" href="styles.css">
+          </head>
+          <body>
+            <header>
+              <h1>Иван Петров</h1>
+              <nav>
+                <a href="#about">Обо мне</a>
+                <a href="#skills">Навыки</a>
+                <a href="#contact">Контакты</a>
+              </nav>
+            </header>
+
+            <main>
+              <section id="about">
+                <h2>Обо мне</h2>
+              </section>
+
+              <section id="skills">
+                <h2>Навыки</h2>
+              </section>
+
+              <section id="contact">
+                <h2>Контакты</h2>
+              </section>
+            </main>
+
+            <footer>
+              <p>&copy; 2026 Иван Петров</p>
+            </footer>
+          </body>
+        </html>
+      solution: |
+        <!DOCTYPE html>
+        <html lang="ru">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Иван Петров — начинающий веб-разработчик</title>
+            <link rel="stylesheet" href="styles.css">
+          </head>
+          <body>
+            <header>
+              <h1>Иван Петров</h1>
+              <nav>
+                <a href="#about">Обо мне</a>
+                <a href="#skills">Навыки</a>
+                <a href="#contact">Контакты</a>
+              </nav>
+            </header>
+
+            <main>
+              <section id="about">
+                <h2>Обо мне</h2>
+                <img src="images/avatar.jpg" alt="Иван улыбается на фоне книжной полки" width="160" height="160">
+                <p>Учусь веб-разработке и собираю первые проекты. Люблю, когда интерфейс понятен с первого взгляда.</p>
+              </section>
+
+              <section id="skills">
+                <h2>Навыки</h2>
+                <ul>
+                  <li>Семантическая вёрстка на HTML</li>
+                  <li>Flexbox и Grid</li>
+                  <li>Адаптивная вёрстка</li>
+                  <li>Работа с Git</li>
+                </ul>
+              </section>
+
+              <section id="contact">
+                <h2>Контакты</h2>
+                <form action="/contact" method="post">
+                  <label for="email">Ваша почта</label>
+                  <input type="email" id="email" name="email" required>
+
+                  <label for="message">Сообщение</label>
+                  <textarea id="message" name="message" rows="4"></textarea>
+
+                  <button type="submit">Отправить</button>
+                </form>
+              </section>
+            </main>
+
+            <footer>
+              <p>&copy; 2026 Иван Петров</p>
+            </footer>
+          </body>
+        </html>
+      hints:
+        - "Что должен узнать о фотографии человек, который её не видит? И как связать подпись с полем формы?"
+        - "В каждый раздел добавьте свой элемент: img и p, список ul, форма с двумя подписанными полями и кнопкой."
+        - "Поле почты может выглядеть так: `<label for=\"email\">Ваша почта</label>`, а за ним `input` с type, id, name и required."
+      tests:
+        - name: Обо мне
+          checks:
+            - {selector: "#about img[alt]", exists: true, message: "В разделе «Обо мне» есть фотография с alt"}
+            - {selector: "#about img[alt='']", exists: false, message: "alt у фотографии не пустой"}
+            - {selector: "#about p", exists: true, message: "В разделе «Обо мне» есть абзац"}
+        - name: Навыки
+          checks:
+            - {selector: "#skills ul > li", min: 4, message: "В списке навыков минимум четыре пункта"}
+        - name: "Форма: почта"
+          checks:
+            - {selector: "#contact form", exists: true, message: "В разделе «Контакты» есть форма"}
+            - {selector: "label[for='email']", exists: true, message: "У поля почты есть подпись label for=«email»"}
+            - {selector: "input#email[type='email'][name='email'][required]", exists: true, message: "Поле почты: type=«email», name=«email», обязательное"}
+        - name: "Форма: сообщение и кнопка"
+          hidden: true
+          checks:
+            - {selector: "label[for='message']", exists: true, message: "У поля сообщения есть подпись"}
+            - {selector: "textarea#message[name='message']", exists: true, message: "Есть textarea с id и name «message»"}
+            - {selector: "#contact form button[type='submit']", exists: true, message: "В форме есть кнопка отправки"}
+            - {selector: "#about img[width][height]", exists: true, message: "У фотографии указаны width и height"}
+
+  - title: Оформление
+    task:
+      title: Базовые стили визитки
+      language: css
+      difficulty: medium
+      minutes: 20
+      tags: [переменные, flexbox, типографика]
+      statement: |
+        Разметка готова — теперь оформим страницу. Пишите стили для селекторов, указанных ниже.
+
+        - `:root`: переменные `--accent` (любой яркий цвет) и `--text` со значением `#222222`.
+        - `body`: `margin: 0`, шрифт с общим семейством `sans-serif` в конце списка,
+          цвет текста `var(--text)`.
+        - `header`: флекс-контейнер, имя прижато влево, меню вправо (`space-between`),
+          по вертикали всё по центру.
+        - `nav`: флекс-контейнер с промежутком `gap`.
+        - `nav a`: цвет `var(--accent)`, без подчёркивания.
+        - `main`: максимальная ширина `800px`, по центру страницы через `margin` с `auto`.
+      spec:
+        html: |
+          <header>
+            <h1>Иван Петров</h1>
+            <nav>
+              <a href="#about">Обо мне</a>
+              <a href="#skills">Навыки</a>
+              <a href="#contact">Контакты</a>
+            </nav>
+          </header>
+          <main>
+            <section id="about">
+              <h2>Обо мне</h2>
+              <img src="images/avatar.jpg" alt="Иван улыбается на фоне книжной полки" width="160" height="160">
+              <p>Учусь веб-разработке и собираю первые проекты.</p>
+            </section>
+            <section id="skills">
+              <h2>Навыки</h2>
+              <ul>
+                <li>Семантическая вёрстка на HTML</li>
+                <li>Flexbox и Grid</li>
+                <li>Адаптивная вёрстка</li>
+                <li>Работа с Git</li>
+              </ul>
+            </section>
+            <section id="contact">
+              <h2>Контакты</h2>
+              <form action="/contact" method="post">
+                <label for="email">Ваша почта</label>
+                <input type="email" id="email" name="email" required>
+                <label for="message">Сообщение</label>
+                <textarea id="message" name="message" rows="4"></textarea>
+                <button type="submit">Отправить</button>
+              </form>
+            </section>
+          </main>
+          <footer>
+            <p>&copy; 2026 Иван Петров</p>
+          </footer>
+      starter: |
+        :root {
+        }
+
+        body {
+        }
+
+        header {
+        }
+
+        nav {
+        }
+
+        nav a {
+        }
+
+        main {
+        }
+      solution: |
+        :root {
+          --accent: #e34f26;
+          --text: #222222;
+        }
+
+        body {
+          margin: 0;
+          font-family: Arial, Helvetica, sans-serif;
+          line-height: 1.6;
+          color: var(--text);
+        }
+
+        header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 16px 24px;
+          border-bottom: 1px solid #eeeeee;
+        }
+
+        nav {
+          display: flex;
+          gap: 16px;
+        }
+
+        nav a {
+          color: var(--accent);
+          text-decoration: none;
+        }
+
+        main {
+          max-width: 800px;
+          margin: 0 auto;
+          padding: 0 16px;
+        }
+      hints:
+        - "Какие значения на странице повторяются или могут поменяться вместе? Именно их стоит вынести в переменные."
+        - "Сначала объявите переменные в :root и подставьте их через var(). Шапку и меню сделайте флекс-контейнерами, а main ограничьте по ширине."
+        - "Для центрирования основной колонки подойдёт пара `max-width: 800px;` и `margin: 0 auto;`."
+      tests:
+        - name: Переменные и body
+          checks:
+            - {selector: ":root", property: "--accent", message: "В :root объявлена переменная --accent"}
+            - {selector: ":root", property: "--text", values: ["#222", "#222222"], message: "В :root объявлена --text: #222222"}
+            - {selector: "body", property: margin, values: ["0"], message: "У body нет внешних отступов"}
+            - {selector: "body", property: font-family, regex: 'sans-serif$', message: "Шрифт body заканчивается общим семейством sans-serif"}
+            - {selector: "body", property: color, values: ["var(--text)"], message: "Цвет текста body берётся из var(--text)"}
+        - name: Шапка
+          checks:
+            - {selector: "header", property: display, values: ["flex"], message: "header — флекс-контейнер"}
+            - {selector: "header", property: justify-content, values: ["space-between"], message: "Имя и меню разнесены по краям"}
+            - {selector: "header", property: align-items, values: ["center"], message: "Элементы шапки выровнены по центру по вертикали"}
+        - name: Меню
+          checks:
+            - {selector: "nav", property: display, values: ["flex"], message: "nav — флекс-контейнер"}
+            - {selector: "nav", property: gap, message: "Между ссылками меню задан промежуток gap"}
+            - {selector: "nav a", property: color, values: ["var(--accent)"], message: "Цвет ссылок меню берётся из var(--accent)"}
+            - {selector: "nav a", property: text-decoration, values: ["none"], message: "У ссылок меню нет подчёркивания"}
+        - name: Основная колонка
+          hidden: true
+          checks:
+            - {selector: "main", property: max-width, values: ["800px", "50rem"], message: "Максимальная ширина main — 800px"}
+            - {selector: "main", property: margin, regex: 'auto', message: "main отцентрирован через margin с auto"}
+
+  - title: Адаптивность и интерактив
+    task:
+      title: Сетка навыков, наведение и версия для телефона
+      language: css
+      difficulty: medium
+      minutes: 20
+      tags: [grid, hover, медиазапросы]
+      statement: |
+        Последний шаг: сетка навыков, отклик на наведение и раскладка для узких экранов.
+        Продолжайте стили из прошлого шага.
+
+        - `#skills ul`: грид из двух равных столбцов (`repeat(2, 1fr)` или `1fr 1fr`).
+        - `nav a`: добавьте `transition` с длительностью; `nav a:hover` — подчёркивание
+          `text-decoration: underline`.
+        - `button`: фон `var(--accent)`; добавьте правило `button:hover` с любым эффектом.
+        - Медиазапрос `@media (max-width: 600px)`: у `header` направление `column`,
+          у `#skills ul` один столбец `1fr`.
+      spec:
+        html: |
+          <header>
+            <h1>Иван Петров</h1>
+            <nav>
+              <a href="#about">Обо мне</a>
+              <a href="#skills">Навыки</a>
+              <a href="#contact">Контакты</a>
+            </nav>
+          </header>
+          <main>
+            <section id="about">
+              <h2>Обо мне</h2>
+              <img src="images/avatar.jpg" alt="Иван улыбается на фоне книжной полки" width="160" height="160">
+              <p>Учусь веб-разработке и собираю первые проекты.</p>
+            </section>
+            <section id="skills">
+              <h2>Навыки</h2>
+              <ul>
+                <li>Семантическая вёрстка на HTML</li>
+                <li>Flexbox и Grid</li>
+                <li>Адаптивная вёрстка</li>
+                <li>Работа с Git</li>
+              </ul>
+            </section>
+            <section id="contact">
+              <h2>Контакты</h2>
+              <form action="/contact" method="post">
+                <label for="email">Ваша почта</label>
+                <input type="email" id="email" name="email" required>
+                <label for="message">Сообщение</label>
+                <textarea id="message" name="message" rows="4"></textarea>
+                <button type="submit">Отправить</button>
+              </form>
+            </section>
+          </main>
+          <footer>
+            <p>&copy; 2026 Иван Петров</p>
+          </footer>
+      starter: |
+        :root {
+          --accent: #e34f26;
+          --text: #222222;
+        }
+
+        body {
+          margin: 0;
+          font-family: Arial, Helvetica, sans-serif;
+          line-height: 1.6;
+          color: var(--text);
+        }
+
+        header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 16px 24px;
+          border-bottom: 1px solid #eeeeee;
+        }
+
+        nav {
+          display: flex;
+          gap: 16px;
+        }
+
+        nav a {
+          color: var(--accent);
+          text-decoration: none;
+        }
+
+        main {
+          max-width: 800px;
+          margin: 0 auto;
+          padding: 0 16px;
+        }
+      solution: |
+        :root {
+          --accent: #e34f26;
+          --text: #222222;
+        }
+
+        body {
+          margin: 0;
+          font-family: Arial, Helvetica, sans-serif;
+          line-height: 1.6;
+          color: var(--text);
+        }
+
+        header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 16px 24px;
+          border-bottom: 1px solid #eeeeee;
+        }
+
+        nav {
+          display: flex;
+          gap: 16px;
+        }
+
+        nav a {
+          color: var(--accent);
+          text-decoration: none;
+          transition: color 0.2s ease;
+        }
+
+        nav a:hover {
+          text-decoration: underline;
+        }
+
+        main {
+          max-width: 800px;
+          margin: 0 auto;
+          padding: 0 16px;
+        }
+
+        #skills ul {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 12px;
+          padding: 0;
+          list-style: none;
+        }
+
+        button {
+          padding: 10px 20px;
+          border: none;
+          border-radius: 6px;
+          background-color: var(--accent);
+          color: #ffffff;
+          cursor: pointer;
+        }
+
+        button:hover {
+          opacity: 0.9;
+        }
+
+        @media (max-width: 600px) {
+          header {
+            flex-direction: column;
+            gap: 12px;
+          }
+
+          #skills ul {
+            grid-template-columns: 1fr;
+          }
+        }
+      hints:
+        - "Какие правила нужны всегда, а какие только на узком экране? Где должен стоять transition, чтобы эффект был плавным в обе стороны?"
+        - "Сетку навыков задайте через display: grid и два столбца, а для телефона переопределите направление шапки и число столбцов внутри медиазапроса в конце файла."
+        - "Внутри `@media (max-width: 600px) { ... }` нужны два правила: `header { flex-direction: column; }` и `#skills ul` с одним столбцом."
+      tests:
+        - name: Сетка навыков
+          checks:
+            - {selector: "#skills ul", property: display, values: ["grid"], message: "Список навыков — грид-контейнер"}
+            - {selector: "#skills ul", property: grid-template-columns, values: ["repeat(2, 1fr)", "1fr 1fr"], message: "В сетке навыков два равных столбца"}
+        - name: Наведение
+          checks:
+            - {selector: "nav a", property: transition, regex: '[0-9]m?s', message: "У ссылок меню есть transition с длительностью"}
+            - {selector: "nav a:hover", property: text-decoration, values: ["underline"], message: "При наведении ссылка подчёркивается"}
+        - name: Кнопка
+          checks:
+            - {selector: "button", property: background-color, values: ["var(--accent)"], message: "Фон кнопки берётся из var(--accent)"}
+            - {selector: "button:hover", message: "Есть правило для button:hover"}
+        - name: Версия для телефона
+          hidden: true
+          checks:
+            - {selector: "header", media: "(max-width: 600px)", property: flex-direction, values: ["column"], message: "На узком экране шапка выстраивается в колонку"}
+            - {selector: "#skills ul", media: "(max-width: 600px)", property: grid-template-columns, values: ["1fr", "100%"], message: "На узком экране навыки в один столбец"}

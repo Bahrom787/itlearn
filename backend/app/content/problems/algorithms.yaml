@@ -1,0 +1,1253 @@
+problems:
+  # ------------------------------------------------------------------ easy
+  - slug: gift-pair-count
+    title: Подарок на сертификат
+    language: python
+    difficulty: easy
+    category: algorithms
+    interview: true
+    minutes: 15
+    tags: [массивы, хеш-таблица]
+    statement: |
+      В сувенирной лавке «Две коробки» действует акция: покупатель с подарочным сертификатом
+      должен выбрать **ровно два разных товара**, суммарная цена которых в точности равна номиналу
+      сертификата. Хозяйка лавки хочет знать, сколько вообще существует таких вариантов.
+
+      Напишите функцию `count_gift_pairs(prices, value)`, которая возвращает количество пар
+      индексов `i < j`, для которых `prices[i] + prices[j] == value`. Товары с одинаковой ценой
+      считаются разными товарами.
+
+      **Пример 1**
+
+      ```
+      prices = [3, 5, 2, 7, 5], value = 10  ->  2
+      ```
+
+      Подходят пары `3 + 7` (индексы 0 и 3) и `5 + 5` (индексы 1 и 4).
+
+      **Пример 2**
+
+      ```
+      prices = [1, 1, 1], value = 2  ->  3
+      ```
+
+      Любые два товара из трёх дают 2, а пар всего три.
+
+      **Ограничения**
+
+      * `0 ≤ len(prices) ≤ 10^5`
+      * `-10^9 ≤ prices[i], value ≤ 10^9` (бывают и «отрицательные цены» — это скидочные купоны)
+      * Решение должно работать за линейное время: перебор всех пар не уложится в лимит.
+    starter: |
+      def count_gift_pairs(prices, value):
+          pass
+    solution: |
+      def count_gift_pairs(prices, value):
+          seen = {}
+          pairs = 0
+          for price in prices:
+              pairs += seen.get(value - price, 0)
+              seen[price] = seen.get(price, 0) + 1
+          return pairs
+    hints:
+      - "Если вы стоите на очередном товаре с ценой x, какая цена нужна ему в пару?"
+      - "Идите слева направо и помните, сколько раз уже встречалась каждая цена: тогда число пар для текущего товара — это количество уже виденных цен value - x."
+      - "Заведите словарь счётчиков. Для каждой цены сначала прибавьте к ответу seen.get(value - price, 0), и только потом увеличьте seen[price] — так товар не встанет в пару сам с собой."
+    spec:
+      function: count_gift_pairs
+      time_limit_ms: 1000
+    tests:
+      - {args: [[3, 5, 2, 7, 5], 10], expected: 2}
+      - {args: [[1, 1, 1], 2], expected: 3}
+      - {args: [[4, 6], 5], expected: 0}
+      - {name: Пустая витрина, args: [[], 7], expected: 0, hidden: true}
+      - {name: Купоны и повторы, args: [[-2, 12, 5, 5, 5], 10], expected: 4, hidden: true}
+      - name: Большой каталог
+        args_expr: "[list(range(100000)), 99999]"
+        expected: 50000
+        hidden: true
+      - name: Все цены одинаковые
+        args_expr: "[[5] * 100000, 10]"
+        expected: 4999950000
+        hidden: true
+    variants:
+      javascript:
+        function: countGiftPairs
+        starter: |
+          function countGiftPairs(prices, value) {
+          }
+        solution: |
+          function countGiftPairs(prices, value) {
+            const seen = new Map();
+            let pairs = 0;
+            for (const price of prices) {
+              pairs += seen.get(value - price) || 0;
+              seen.set(price, (seen.get(price) || 0) + 1);
+            }
+            return pairs;
+          }
+
+  - slug: mirror-sign-fixes
+    title: Зеркальная вывеска
+    language: python
+    difficulty: easy
+    category: algorithms
+    interview: false
+    minutes: 10
+    tags: [строки, два указателя]
+    statement: |
+      Владелец кафе заказал неоновую вывеску, которая должна одинаково читаться слева направо
+      и справа налево — так её видно и с улицы, и в отражении витрины. Мастер уже собрал
+      надпись, и теперь нужно понять, **сколько букв придётся заменить**, чтобы надпись стала
+      палиндромом.
+
+      Правила:
+
+      * пробелы на вывеске не горят — их нужно убрать перед проверкой;
+      * регистр не важен: `К` и `к` — одна и та же буква;
+      * за одну замену меняется одна буква на любую другую.
+
+      Напишите функцию `mirror_fixes(sign)`, которая возвращает минимальное число замен.
+
+      **Примеры**
+
+      ```
+      "шалаш"    ->  0
+      "Кот ток"  ->  0    # после чистки: "котток" читается одинаково
+      "abca"     ->  1    # b и c стоят зеркально — меняем одну из них
+      "ab"       ->  1
+      ```
+
+      **Ограничения:** длина строки до `10^5`, буквы латиницы и кириллицы, цифры и пробелы.
+    starter: |
+      def mirror_fixes(sign):
+          pass
+    solution: |
+      def mirror_fixes(sign):
+          s = sign.replace(" ", "").lower()
+          left, right = 0, len(s) - 1
+          fixes = 0
+          while left < right:
+              if s[left] != s[right]:
+                  fixes += 1
+              left += 1
+              right -= 1
+          return fixes
+    hints:
+      - "Какие символы строки должны совпадать между собой, чтобы она читалась одинаково в обе стороны?"
+      - "Каждая пара «i-й символ с начала — i-й с конца» требует не больше одной замены: достаточно заменить одну букву пары на другую."
+      - "Очистите строку (уберите пробелы, приведите к нижнему регистру) и двигайте два указателя навстречу друг другу, считая несовпавшие пары."
+    spec:
+      function: mirror_fixes
+    tests:
+      - {args: ["шалаш"], expected: 0}
+      - {args: ["Кот ток"], expected: 0}
+      - {args: ["abca"], expected: 1}
+      - {args: ["ab"], expected: 1}
+      - {name: Пустая вывеска, args: [""], expected: 0, hidden: true}
+      - {name: Только пробелы и регистр, args: ["  А  б  А "], expected: 0, hidden: true}
+      - {name: Цифры, args: ["12 34 5"], expected: 2, hidden: true}
+      - name: Длинная надпись
+        args_expr: "['ab' * 50000]"
+        expected: 50000
+        hidden: true
+    variants:
+      javascript:
+        function: mirrorFixes
+        starter: |
+          function mirrorFixes(sign) {
+          }
+        solution: |
+          function mirrorFixes(sign) {
+            const s = sign.split(" ").join("").toLowerCase();
+            let fixes = 0;
+            for (let l = 0, r = s.length - 1; l < r; l++, r--) {
+              if (s[l] !== s[r]) fixes++;
+            }
+            return fixes;
+          }
+
+  - slug: merge-shift-logs
+    title: Склейка журналов двух смен
+    language: python
+    difficulty: easy
+    category: algorithms
+    interview: false
+    minutes: 15
+    tags: [массивы, два указателя, слияние]
+    statement: |
+      На складе работают две смены, и каждая ведёт свой журнал отгрузок. Записи в каждом
+      журнале — это моменты времени (в секундах от начала суток), и внутри журнала они уже
+      идут **по неубыванию**. Начальнику нужен единый журнал за сутки.
+
+      Напишите функцию `merge_logs(first, second)`, которая возвращает новый список со всеми
+      записями обоих журналов, тоже упорядоченный по неубыванию. Повторяющиеся моменты
+      сохраняются столько раз, сколько они встречаются.
+
+      Попробуйте обойтись без сортировки: данные уже упорядочены, этим стоит воспользоваться.
+
+      **Пример**
+
+      ```
+      first  = [10, 40, 70]
+      second = [20, 40, 90, 95]
+      ->  [10, 20, 40, 40, 70, 90, 95]
+      ```
+
+      **Ограничения:** длина каждого журнала до `10^5`, значения — целые числа (бывают
+      отрицательные: это записи «вчерашней» ночной смены).
+    starter: |
+      def merge_logs(first, second):
+          pass
+    solution: |
+      def merge_logs(first, second):
+          result = []
+          i = j = 0
+          while i < len(first) and j < len(second):
+              if first[i] <= second[j]:
+                  result.append(first[i])
+                  i += 1
+              else:
+                  result.append(second[j])
+                  j += 1
+          result.extend(first[i:])
+          result.extend(second[j:])
+          return result
+    hints:
+      - "Какая запись должна оказаться первой в общем журнале, если оба журнала уже упорядочены?"
+      - "Держите по указателю на начало каждого журнала и на каждом шаге забирайте меньшую из двух текущих записей."
+      - "Когда один журнал закончился, остаток второго можно добавить целиком — он уже упорядочен."
+    spec:
+      function: merge_logs
+    tests:
+      - {args: [[10, 40, 70], [20, 40, 90, 95]], expected: [10, 20, 40, 40, 70, 90, 95]}
+      - {args: [[1, 2, 3], [4, 5]], expected: [1, 2, 3, 4, 5]}
+      - {args: [[], [3, 7]], expected: [3, 7]}
+      - {name: Оба журнала пусты, args: [[], []], expected: [], hidden: true}
+      - {name: Отрицательные и повторы, args: [[-5, -5, 0], [-7, -5, 2]], expected: [-7, -5, -5, -5, 0, 2], hidden: true}
+      - name: Большие журналы
+        args_expr: "[list(range(0, 200000, 2)), list(range(1, 200000, 2))]"
+        expected_expr: "list(range(200000))"
+        hidden: true
+    variants:
+      javascript:
+        function: mergeLogs
+        starter: |
+          function mergeLogs(first, second) {
+          }
+        solution: |
+          function mergeLogs(first, second) {
+            const result = [];
+            let i = 0;
+            let j = 0;
+            while (i < first.length && j < second.length) {
+              if (first[i] <= second[j]) result.push(first[i++]);
+              else result.push(second[j++]);
+            }
+            while (i < first.length) result.push(first[i++]);
+            while (j < second.length) result.push(second[j++]);
+            return result;
+          }
+
+  - slug: longest-rising-run
+    title: Неделя роста
+    language: python
+    difficulty: easy
+    category: algorithms
+    interview: false
+    minutes: 10
+    tags: [массивы, один проход]
+    statement: |
+      Фитнес-браслет хранит количество шагов за каждый день. Приложение хочет похвалить
+      владельца за самую длинную серию дней, когда он **каждый день проходил строго больше**,
+      чем накануне.
+
+      Напишите функцию `longest_rise(steps)`, которая возвращает длину самого длинного
+      непрерывного отрезка, на котором значения строго возрастают. Один день — это тоже
+      серия длины 1; для пустого списка ответ 0.
+
+      **Пример**
+
+      ```
+      [1, 2, 3, 2, 5, 6, 7, 8]  ->  5     # 2, 5, 6, 7, 8
+      [3, 3, 3]                 ->  1     # равные значения серию прерывают
+      ```
+
+      **Ограничения:** до `10^5` дней.
+    starter: |
+      def longest_rise(steps):
+          pass
+    solution: |
+      def longest_rise(steps):
+          if not steps:
+              return 0
+          best = current = 1
+          for prev, cur in zip(steps, steps[1:]):
+              current = current + 1 if cur > prev else 1
+              best = max(best, current)
+          return best
+    hints:
+      - "Что нужно знать о вчерашнем дне, чтобы понять, продолжается ли серия сегодня?"
+      - "Храните длину текущей серии: если сегодня больше, чем вчера, — увеличьте её, иначе начните заново с 1."
+      - "Параллельно обновляйте максимум. Не забудьте отдельно обработать пустой список."
+    spec:
+      function: longest_rise
+    tests:
+      - {args: [[1, 2, 3, 2, 5, 6, 7, 8]], expected: 5}
+      - {args: [[3, 3, 3]], expected: 1}
+      - {args: [[5, 4, 3]], expected: 1}
+      - {name: Пустой список, args: [[]], expected: 0, hidden: true}
+      - {name: Один день, args: [[42]], expected: 1, hidden: true}
+      - {name: Серия в конце, args: [[9, 1, 2, 3, 4]], expected: 4, hidden: true}
+      - name: Весь год рост
+        args_expr: "[list(range(100000))]"
+        expected: 100000
+        hidden: true
+    variants:
+      javascript:
+        function: longestRise
+        starter: |
+          function longestRise(steps) {
+          }
+        solution: |
+          function longestRise(steps) {
+            if (steps.length === 0) return 0;
+            let best = 1;
+            let current = 1;
+            for (let i = 1; i < steps.length; i++) {
+              current = steps[i] > steps[i - 1] ? current + 1 : 1;
+              if (current > best) best = current;
+            }
+            return best;
+          }
+
+  - slug: even-split-point
+    title: Делим грядку поровну
+    language: python
+    difficulty: easy
+    category: algorithms
+    interview: false
+    minutes: 15
+    tags: [массивы, префиксные суммы]
+    statement: |
+      Два соседа вместе засадили длинную грядку. Урожай с каждого метра известен — это
+      список `harvest`. Они хотят провести **одну** границу между метрами так, чтобы урожай
+      слева и справа был одинаковым, а каждому досталось хотя бы по одному метру.
+
+      Напишите функцию `split_point(harvest)`, которая возвращает наименьший индекс `i`
+      (`1 ≤ i ≤ len(harvest) - 1`), такой что `sum(harvest[:i]) == sum(harvest[i:])`.
+      Если такой границы нет, верните `-1`.
+
+      **Примеры**
+
+      ```
+      [1, 2, 3, 3, 2, 1]  ->  3     # 1+2+3 == 3+2+1
+      [2, 2]              ->  1
+      [1, 2]              ->  -1
+      [5]                 ->  -1    # одному из соседей ничего не достанется
+      ```
+
+      Значения бывают отрицательными (метр, где урожай съели вредители и пришлось докупать).
+
+      **Ограничения:** до `10^5` метров. Пересчитывать суммы заново для каждой границы
+      слишком долго.
+    starter: |
+      def split_point(harvest):
+          pass
+    solution: |
+      def split_point(harvest):
+          total = sum(harvest)
+          left = 0
+          for i in range(1, len(harvest)):
+              left += harvest[i - 1]
+              if left * 2 == total:
+                  return i
+          return -1
+    hints:
+      - "Если вы знаете сумму всей грядки и сумму левой части, как получить сумму правой без нового прохода?"
+      - "Посчитайте общую сумму один раз, а сумму левой части наращивайте по мере движения границы вправо."
+      - "Граница i подходит, когда left == total - left, то есть left * 2 == total. Проверяйте только i от 1 до len - 1."
+    spec:
+      function: split_point
+      time_limit_ms: 1000
+    tests:
+      - {args: [[1, 2, 3, 3, 2, 1]], expected: 3}
+      - {args: [[2, 2]], expected: 1}
+      - {args: [[1, 2]], expected: -1}
+      - {name: Один метр, args: [[5]], expected: -1, hidden: true}
+      - {name: Отрицательные значения, args: [[1, -1, 1, -1]], expected: 2, hidden: true}
+      - {name: Нули, args: [[0, 0, 0]], expected: 1, hidden: true}
+      - name: Длинная грядка
+        args_expr: "[[1] * 100000]"
+        expected: 50000
+        hidden: true
+    variants:
+      javascript:
+        function: splitPoint
+        starter: |
+          function splitPoint(harvest) {
+          }
+        solution: |
+          function splitPoint(harvest) {
+            const total = harvest.reduce((a, b) => a + b, 0);
+            let left = 0;
+            for (let i = 1; i < harvest.length; i++) {
+              left += harvest[i - 1];
+              if (left * 2 === total) return i;
+            }
+            return -1;
+          }
+
+  - slug: missing-seat-number
+    title: Кто не пришёл на концерт
+    language: python
+    difficulty: easy
+    category: algorithms
+    interview: false
+    minutes: 10
+    tags: [массивы, математика]
+    statement: |
+      В маленьком зале `n` мест, пронумерованных от 1 до `n`. Билеты распроданы все, но
+      контролёр насчитал на входе только `n - 1` отсканированный билет. Список номеров
+      отсканированных мест у вас есть — в произвольном порядке и без повторов.
+
+      Напишите функцию `missing_seat(scanned)`, которая возвращает номер места, чей
+      владелец не пришёл. Число мест `n` равно `len(scanned) + 1`.
+
+      **Примеры**
+
+      ```
+      [3, 1, 4]  ->  2      # n = 4
+      [2]        ->  1      # n = 2
+      []         ->  1      # n = 1, единственное место пустует
+      ```
+
+      **Ограничения:** до `10^5` мест. Проверка «есть ли номер k в списке» для каждого k
+      работает за квадратичное время и не уложится в лимит.
+    starter: |
+      def missing_seat(scanned):
+          pass
+    solution: |
+      def missing_seat(scanned):
+          n = len(scanned) + 1
+          return n * (n + 1) // 2 - sum(scanned)
+    hints:
+      - "Что вы знаете обо всех номерах от 1 до n вместе, даже не глядя на список?"
+      - "Сумма чисел от 1 до n равна n * (n + 1) / 2. Чем она отличается от суммы отсканированных номеров?"
+      - "Найдите n как длину списка плюс один и вычтите сумму списка из полной суммы."
+    spec:
+      function: missing_seat
+      time_limit_ms: 1000
+    tests:
+      - {args: [[3, 1, 4]], expected: 2}
+      - {args: [[2]], expected: 1}
+      - {args: [[2, 3, 4, 5, 1]], expected: 6}
+      - {name: Пустой зал на одно место, args: [[]], expected: 1, hidden: true}
+      - {name: Не пришёл последний, args: [[1]], expected: 2, hidden: true}
+      - name: Большой зал
+        args_expr: "[list(range(1, 50000)) + list(range(50001, 100002))]"
+        expected: 50000
+        hidden: true
+    variants:
+      javascript:
+        function: missingSeat
+        starter: |
+          function missingSeat(scanned) {
+          }
+        solution: |
+          function missingSeat(scanned) {
+            const n = scanned.length + 1;
+            let sum = 0;
+            for (const x of scanned) sum += x;
+            return (n * (n + 1)) / 2 - sum;
+          }
+
+  # ------------------------------------------------------------------ medium
+  - slug: dry-stretch
+    title: Сухая неделя для стройки
+    language: python
+    difficulty: medium
+    category: algorithms
+    interview: true
+    minutes: 20
+    tags: [массивы, скользящее окно, два указателя]
+    statement: |
+      Бригада заливает фундамент, а бетону вредят осадки. Метеостанция прислала прогноз —
+      количество миллиметров дождя на каждый день (`rain`, неотрицательные целые числа).
+      Технолог говорит, что за весь период работ суммарно может выпасть **не больше `limit`**
+      миллиметров.
+
+      Напишите функцию `longest_dry_stretch(rain, limit)`, которая возвращает длину самого
+      длинного непрерывного отрезка дней, где сумма осадков не превышает `limit`. Если не
+      подходит ни один день, верните 0.
+
+      **Примеры**
+
+      ```
+      rain = [3, 1, 0, 2, 4, 1], limit = 3  ->  3    # дни 1..3: 1 + 0 + 2 = 3
+      rain = [5, 6], limit = 4              ->  0
+      rain = [0, 0, 0], limit = 0           ->  3
+      ```
+
+      **Ограничения**
+
+      * `0 ≤ len(rain) ≤ 10^5`, `0 ≤ rain[i] ≤ 10^4`, `0 ≤ limit ≤ 10^9`
+      * Нужно решение за `O(n)`: перебор всех отрезков не уложится в лимит времени.
+    starter: |
+      def longest_dry_stretch(rain, limit):
+          pass
+    solution: |
+      def longest_dry_stretch(rain, limit):
+          best = 0
+          total = 0
+          left = 0
+          for right, mm in enumerate(rain):
+              total += mm
+              while total > limit:
+                  total -= rain[left]
+                  left += 1
+              best = max(best, right - left + 1)
+          return best
+    hints:
+      - "Если отрезок [left, right] уже превышает лимит, может ли его продолжение вправо стать «суше»? А что будет, если убрать день слева?"
+      - "Используйте скользящее окно: правая граница идёт по всем дням, а левая сдвигается, пока сумма в окне больше limit. Осадки неотрицательны, поэтому это работает."
+      - "Храните текущую сумму окна: прибавляйте rain[right] при расширении и вычитайте rain[left] при сдвиге. После сдвигов окно корректно — обновите ответ длиной right - left + 1."
+    spec:
+      function: longest_dry_stretch
+      time_limit_ms: 1000
+    tests:
+      - {args: [[3, 1, 0, 2, 4, 1], 3], expected: 3}
+      - {args: [[5, 6], 4], expected: 0}
+      - {args: [[0, 0, 0], 0], expected: 3}
+      - {args: [[2, 2, 2, 2], 5], expected: 2}
+      - {name: Пустой прогноз, args: [[], 5], expected: 0, hidden: true}
+      - {name: Лимит больше суммы, args: [[1, 2, 3, 4, 5], 100], expected: 5, hidden: true}
+      - {name: Ливень в середине, args: [[1, 1, 50, 1, 1, 1], 3], expected: 3, hidden: true}
+      - name: Долгий прогноз
+        args_expr: "[[1] * 100000, 50000]"
+        expected: 50000
+        hidden: true
+    variants:
+      javascript:
+        function: longestDryStretch
+        starter: |
+          function longestDryStretch(rain, limit) {
+          }
+        solution: |
+          function longestDryStretch(rain, limit) {
+            let best = 0;
+            let total = 0;
+            let left = 0;
+            for (let right = 0; right < rain.length; right++) {
+              total += rain[right];
+              while (total > limit) total -= rain[left++];
+              best = Math.max(best, right - left + 1);
+            }
+            return best;
+          }
+
+  - slug: log-window-counts
+    title: Сколько событий в окне
+    language: python
+    difficulty: medium
+    category: algorithms
+    interview: true
+    minutes: 20
+    tags: [бинарный поиск, массивы]
+    statement: |
+      Сервис мониторинга хранит моменты срабатывания тревоги — отсортированный по
+      неубыванию список целых чисел `times` (секунды, моменты могут повторяться). Дежурный
+      инженер присылает много запросов вида `[from_t, to_t]`: «сколько тревог было с момента
+      `from_t` по момент `to_t` включительно?»
+
+      Напишите функцию `count_in_windows(times, queries)`, которая возвращает список ответов
+      в порядке запросов. В каждом запросе `from_t ≤ to_t`.
+
+      **Пример**
+
+      ```
+      times   = [1, 3, 3, 5, 8, 13]
+      queries = [[3, 5], [0, 2], [6, 7], [1, 13]]
+      ->  [3, 1, 0, 6]
+      ```
+
+      **Ограничения**
+
+      * до `10^5` моментов и до `10^5` запросов;
+      * просмотр всего списка на каждый запрос — это `10^10` операций, так нельзя.
+        Пользуйтесь тем, что `times` отсортирован.
+    starter: |
+      def count_in_windows(times, queries):
+          pass
+    solution: |
+      from bisect import bisect_left, bisect_right
+
+
+      def count_in_windows(times, queries):
+          return [bisect_right(times, hi) - bisect_left(times, lo) for lo, hi in queries]
+    hints:
+      - "Если бы вы знали, сколько моментов строго меньше from_t и сколько не больше to_t, как получить ответ?"
+      - "В отсортированном списке позицию первого элемента ≥ x и первого элемента > x можно найти бинарным поиском за O(log n)."
+      - "Ответ на запрос — это (индекс первого элемента > to_t) минус (индекс первого элемента ≥ from_t). В Python подойдут bisect_right и bisect_left."
+    spec:
+      function: count_in_windows
+      time_limit_ms: 2000
+    tests:
+      - {args: [[1, 3, 3, 5, 8, 13], [[3, 5], [0, 2], [6, 7], [1, 13]]], expected: [3, 1, 0, 6]}
+      - {args: [[5, 5, 5], [[5, 5], [6, 9], [0, 4]]], expected: [3, 0, 0]}
+      - {args: [[-10, -5, 0, 5], [[-7, 1]]], expected: [2]}
+      - {name: Нет событий, args: [[], [[1, 2], [0, 0]]], expected: [0, 0], hidden: true}
+      - {name: Нет запросов, args: [[1, 2, 3], []], expected: [], hidden: true}
+      - name: Много запросов
+        args_expr: "[list(range(100000)), [[i, i + 10] for i in range(100000)]]"
+        expected_expr: "[11] * 99990 + [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]"
+        hidden: true
+    variants:
+      javascript:
+        function: countInWindows
+        starter: |
+          function countInWindows(times, queries) {
+          }
+        solution: |
+          function firstIndex(arr, pred) {
+            // первый индекс, где pred(arr[i]) истинно (pred монотонен)
+            let lo = 0;
+            let hi = arr.length;
+            while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (pred(arr[mid])) hi = mid;
+              else lo = mid + 1;
+            }
+            return lo;
+          }
+
+          function countInWindows(times, queries) {
+            return queries.map(([from, to]) =>
+              firstIndex(times, (t) => t > to) - firstIndex(times, (t) => t >= from));
+          }
+
+  - slug: meeting-room-merge
+    title: Расписание переговорки
+    language: python
+    difficulty: medium
+    category: algorithms
+    interview: true
+    minutes: 20
+    tags: [интервалы, сортировка]
+    statement: |
+      Офис-менеджер выгрузила из календаря все брони переговорной на день. Каждая бронь —
+      пара `[start, end]` в минутах от полуночи, `start < end`. Брони приходят в случайном
+      порядке и могут пересекаться (кто-то забронировал поверх коллеги).
+
+      Чтобы повесить на дверь табличку «Занято», ей нужен список **непрерывных периодов
+      занятости**. Брони, которые пересекаются или стыкуются без перерыва (`end` одной равен
+      `start` другой), образуют один период.
+
+      Напишите функцию `busy_periods(bookings)`, которая возвращает периоды занятости,
+      отсортированные по началу.
+
+      **Пример**
+
+      ```
+      [[540, 600], [570, 660], [780, 800], [720, 780]]
+      ->  [[540, 660], [720, 800]]
+      ```
+
+      Брони 9:00–10:00 и 9:30–11:00 сливаются в 9:00–11:00, а 12:00–13:00 и 13:00–13:20
+      стыкуются в 12:00–13:20.
+
+      **Ограничения:** до `10^5` броней.
+    starter: |
+      def busy_periods(bookings):
+          pass
+    solution: |
+      def busy_periods(bookings):
+          merged = []
+          for start, end in sorted(bookings):
+              if merged and start <= merged[-1][1]:
+                  merged[-1][1] = max(merged[-1][1], end)
+              else:
+                  merged.append([start, end])
+          return merged
+    hints:
+      - "Станет ли задача проще, если брони идут по времени начала?"
+      - "После сортировки по началу очередная бронь либо продолжает последний собранный период, либо начинает новый — третьего не дано."
+      - "Если start очередной брони ≤ концу последнего периода, продлите период до max(его конца, end). Не забудьте про max: бронь может целиком лежать внутри периода."
+    spec:
+      function: busy_periods
+      time_limit_ms: 2000
+    tests:
+      - {args: [[[540, 600], [570, 660], [780, 800], [720, 780]]], expected: [[540, 660], [720, 800]]}
+      - {args: [[[3, 4], [1, 2]]], expected: [[1, 2], [3, 4]]}
+      - {args: [[[5, 6]]], expected: [[5, 6]]}
+      - {name: Нет броней, args: [[]], expected: [], hidden: true}
+      - {name: Вложенные брони, args: [[[1, 10], [2, 3], [4, 5]]], expected: [[1, 10]], hidden: true}
+      - {name: Цепочка стыков, args: [[[4, 6], [0, 2], [2, 4]]], expected: [[0, 6]], hidden: true}
+      - name: Очень плотный день
+        args_expr: "[[[i * 2, i * 2 + 1] for i in range(100000)]]"
+        expected_expr: "[[i * 2, i * 2 + 1] for i in range(100000)]"
+        hidden: true
+    variants:
+      javascript:
+        function: busyPeriods
+        starter: |
+          function busyPeriods(bookings) {
+          }
+        solution: |
+          function busyPeriods(bookings) {
+            const sorted = [...bookings].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            const merged = [];
+            for (const [start, end] of sorted) {
+              const last = merged[merged.length - 1];
+              if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+              else merged.push([start, end]);
+            }
+            return merged;
+          }
+
+  - slug: fewest-coins
+    title: Автомат с жетонами
+    language: python
+    difficulty: medium
+    category: algorithms
+    interview: true
+    minutes: 25
+    tags: [динамическое программирование]
+    statement: |
+      В игровом клубе стоит автомат, который выдаёт сдачу жетонами. Номиналы жетонов
+      заданы списком `tokens` (жетонов каждого номинала сколько угодно). Автомат должен
+      выдать сумму `amount` **наименьшим количеством жетонов**.
+
+      Напишите функцию `fewest_tokens(tokens, amount)`. Если набрать сумму нельзя,
+      верните `-1`. Для `amount = 0` ответ 0.
+
+      **Примеры**
+
+      ```
+      tokens = [1, 5, 10, 25], amount = 63  ->  6     # 25 + 25 + 10 + 1 + 1 + 1
+      tokens = [4, 7], amount = 5            ->  -1
+      tokens = [9, 6, 1], amount = 12        ->  2     # 6 + 6
+      ```
+
+      Обратите внимание на последний пример: жадный выбор «сначала самый крупный» дал бы
+      `9 + 1 + 1 + 1` — четыре жетона.
+
+      **Ограничения:** `1 ≤ len(tokens) ≤ 12`, номиналы от 1 до `10^4`, `0 ≤ amount ≤ 10^4`.
+    starter: |
+      def fewest_tokens(tokens, amount):
+          pass
+    solution: |
+      def fewest_tokens(tokens, amount):
+          inf = amount + 1
+          best = [0] + [inf] * amount
+          for total in range(1, amount + 1):
+              for t in tokens:
+                  if t <= total and best[total - t] + 1 < best[total]:
+                      best[total] = best[total - t] + 1
+          return best[amount] if best[amount] <= amount else -1
+    hints:
+      - "Почему жадный алгоритм ошибается на [9, 6, 1] и сумме 12? Какую подзадачу на самом деле нужно решать?"
+      - "Пусть best[s] — минимум жетонов для суммы s. Последний выданный жетон имеет какой-то номинал t, значит best[s] = 1 + min(best[s - t]) по всем подходящим t."
+      - "Заполните массив best от 0 до amount, начав с best[0] = 0, а недостижимые суммы пометьте «бесконечностью» (например, amount + 1). В конце превратите бесконечность в -1."
+    spec:
+      function: fewest_tokens
+      time_limit_ms: 2000
+    tests:
+      - {args: [[1, 5, 10, 25], 63], expected: 6}
+      - {args: [[4, 7], 5], expected: -1}
+      - {args: [[3], 0], expected: 0}
+      - {args: [[2, 5], 11], expected: 4}
+      - {name: Жадность не работает, args: [[9, 6, 1], 12], expected: 2, hidden: true}
+      - {name: Только крупные жетоны, args: [[10, 20], 15], expected: -1, hidden: true}
+      - {name: Большая сумма, args: [[7, 13, 29, 31], 9999], expected: 323, hidden: true}
+    variants:
+      javascript:
+        function: fewestTokens
+        starter: |
+          function fewestTokens(tokens, amount) {
+          }
+        solution: |
+          function fewestTokens(tokens, amount) {
+            const INF = amount + 1;
+            const best = new Array(amount + 1).fill(INF);
+            best[0] = 0;
+            for (let total = 1; total <= amount; total++) {
+              for (const t of tokens) {
+                if (t <= total && best[total - t] + 1 < best[total]) best[total] = best[total - t] + 1;
+              }
+            }
+            return best[amount] <= amount ? best[amount] : -1;
+          }
+
+  - slug: forest-regions
+    title: Лесные массивы на карте
+    language: python
+    difficulty: medium
+    category: algorithms
+    interview: true
+    minutes: 25
+    tags: [графы, обход в ширину, матрицы]
+    statement: |
+      Лесничество получило спутниковую карту участка в виде прямоугольной сетки. Каждая
+      строка карты — строка из символов `#` (лес) и `.` (поле). Две лесные клетки относятся к
+      одному массиву, если они соседствуют **по стороне** (вверх, вниз, влево, вправо);
+      соседство по диагонали не считается.
+
+      Напишите функцию `count_forests(grid)`, которая возвращает количество отдельных лесных
+      массивов.
+
+      **Пример**
+
+      ```
+      ##..
+      #..#
+      ..##
+      ->  2
+      ```
+
+      Левый верхний массив — из трёх клеток, правый нижний — тоже из трёх.
+
+      **Ограничения**
+
+      * карта до `400 × 400` клеток, все строки одной длины; карта может быть пустой;
+      * массив бывает огромным (вся карта — один лес), поэтому глубокая рекурсия может
+        не выдержать: подумайте об обходе с явной очередью или стеком.
+    starter: |
+      def count_forests(grid):
+          pass
+    solution: |
+      from collections import deque
+
+
+      def count_forests(grid):
+          if not grid:
+              return 0
+          rows, cols = len(grid), len(grid[0])
+          seen = [[False] * cols for _ in range(rows)]
+          regions = 0
+          for r in range(rows):
+              for c in range(cols):
+                  if grid[r][c] != "#" or seen[r][c]:
+                      continue
+                  regions += 1
+                  seen[r][c] = True
+                  queue = deque([(r, c)])
+                  while queue:
+                      y, x = queue.popleft()
+                      for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                          if 0 <= ny < rows and 0 <= nx < cols and not seen[ny][nx] and grid[ny][nx] == "#":
+                              seen[ny][nx] = True
+                              queue.append((ny, nx))
+          return regions
+    hints:
+      - "Если вы нашли лесную клетку, которую ещё не посещали, что можно сказать о массиве, которому она принадлежит?"
+      - "Каждая непосещённая лесная клетка — начало нового массива. Из неё обойдите (в ширину или в глубину) все достижимые лесные клетки и пометьте их посещёнными."
+      - "Пройдите по всем клеткам двойным циклом; для обхода используйте очередь (collections.deque) и проверяйте границы сетки перед обращением к соседям."
+    spec:
+      function: count_forests
+      time_limit_ms: 3000
+    tests:
+      - {args: [["##..", "#..#", "..##"]], expected: 2}
+      - {args: [["#.#.#"]], expected: 3}
+      - {args: [["#.", ".#"]], expected: 2}
+      - {name: Пустая карта, args: [[]], expected: 0, hidden: true}
+      - {name: Только поле, args: [["....", "...."]], expected: 0, hidden: true}
+      - {name: Кольцо вокруг поляны, args: [["###", "#.#", "###"]], expected: 1, hidden: true}
+      - name: Сплошной лес
+        args_expr: "[['#' * 400] * 400]"
+        expected: 1
+        hidden: true
+      - name: Шахматная доска
+        args_expr: "[['#.' * 200 if r % 2 == 0 else '.#' * 200 for r in range(400)]]"
+        expected: 80000
+        hidden: true
+    variants:
+      javascript:
+        function: countForests
+        starter: |
+          function countForests(grid) {
+          }
+        solution: |
+          function countForests(grid) {
+            if (grid.length === 0) return 0;
+            const rows = grid.length;
+            const cols = grid[0].length;
+            const seen = new Uint8Array(rows * cols);
+            let regions = 0;
+            const stack = [];
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                if (grid[r][c] !== "#" || seen[r * cols + c]) continue;
+                regions++;
+                seen[r * cols + c] = 1;
+                stack.push(r * cols + c);
+                while (stack.length) {
+                  const cell = stack.pop();
+                  const y = Math.floor(cell / cols);
+                  const x = cell % cols;
+                  for (const [ny, nx] of [[y + 1, x], [y - 1, x], [y, x + 1], [y, x - 1]]) {
+                    if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue;
+                    const id = ny * cols + nx;
+                    if (!seen[id] && grid[ny][nx] === "#") {
+                      seen[id] = 1;
+                      stack.push(id);
+                    }
+                  }
+                }
+              }
+            }
+            return regions;
+          }
+
+  # ------------------------------------------------------------------ hard
+  - slug: stable-sensor-window
+    title: Стабильный датчик
+    language: python
+    difficulty: hard
+    category: algorithms
+    interview: false
+    minutes: 40
+    tags: [скользящее окно, монотонная очередь, дек]
+    statement: |
+      Лаборатория калибрует датчик давления. Он выдаёт поток целых показаний `readings`.
+      Участок наблюдений считается **стабильным**, если на нём разница между максимальным и
+      минимальным показанием не превышает `tolerance`.
+
+      Напишите функцию `longest_stable(readings, tolerance)`, которая возвращает длину самого
+      длинного непрерывного стабильного участка (0 для пустого списка).
+
+      **Примеры**
+
+      ```
+      readings = [4, 5, 7, 6, 6, 9, 3], tolerance = 2  ->  4    # 5, 7, 6, 6
+      readings = [10, 1, 10, 1], tolerance = 5         ->  1
+      readings = [1, 1, 1], tolerance = 0              ->  3
+      ```
+
+      **Ограничения**
+
+      * `0 ≤ len(readings) ≤ 10^5`, показания от `-10^9` до `10^9`, `0 ≤ tolerance ≤ 2·10^9`;
+      * нужен алгоритм за `O(n)` или `O(n log n)`: пересчитывать максимум и минимум окна
+        «в лоб» слишком медленно, если стабильные участки длинные.
+    starter: |
+      def longest_stable(readings, tolerance):
+          pass
+    solution: |
+      from collections import deque
+
+
+      def longest_stable(readings, tolerance):
+          highs = deque()  # индексы, значения по убыванию
+          lows = deque()   # индексы, значения по возрастанию
+          left = 0
+          best = 0
+          for right, value in enumerate(readings):
+              while highs and readings[highs[-1]] <= value:
+                  highs.pop()
+              highs.append(right)
+              while lows and readings[lows[-1]] >= value:
+                  lows.pop()
+              lows.append(right)
+              while readings[highs[0]] - readings[lows[0]] > tolerance:
+                  left += 1
+                  if highs[0] < left:
+                      highs.popleft()
+                  if lows[0] < left:
+                      lows.popleft()
+              best = max(best, right - left + 1)
+          return best
+    hints:
+      - "Это задача про скользящее окно: что мешает просто хранить текущий максимум и минимум окна, когда левая граница сдвигается?"
+      - "Нужна структура, которая быстро отдаёт максимум окна и выбрасывает элементы, вышедшие слева. Подходит дек индексов, в котором значения монотонно убывают (и второй — для минимума)."
+      - "При добавлении элемента выкидывайте с конца дека все значения, которые он «перекрывает». Пока max - min > tolerance, сдвигайте left и убирайте из начала деков индексы меньше left."
+    spec:
+      function: longest_stable
+      time_limit_ms: 1500
+    tests:
+      - {args: [[4, 5, 7, 6, 6, 9, 3], 2], expected: 4}
+      - {args: [[10, 1, 10, 1], 5], expected: 1}
+      - {args: [[1, 1, 1], 0], expected: 3}
+      - {name: Пустой поток, args: [[], 3], expected: 0, hidden: true}
+      - {name: Отрицательные показания, args: [[3, -2, 0, -1, 2], 3], expected: 3, hidden: true}
+      - {name: Большой допуск, args: [[5, -5, 100, 0], 1000], expected: 4, hidden: true}
+      - name: Длинный стабильный участок
+        args_expr: "[list(range(100000)), 50000]"
+        expected: 50001
+        hidden: true
+    variants:
+      javascript:
+        function: longestStable
+        starter: |
+          function longestStable(readings, tolerance) {
+          }
+        solution: |
+          function longestStable(readings, tolerance) {
+            // деки на массивах с указателем на начало
+            const highs = [];
+            const lows = [];
+            let hHead = 0;
+            let lHead = 0;
+            let left = 0;
+            let best = 0;
+            for (let right = 0; right < readings.length; right++) {
+              const v = readings[right];
+              while (highs.length > hHead && readings[highs[highs.length - 1]] <= v) highs.pop();
+              highs.push(right);
+              while (lows.length > lHead && readings[lows[lows.length - 1]] >= v) lows.pop();
+              lows.push(right);
+              while (readings[highs[hHead]] - readings[lows[lHead]] > tolerance) {
+                left++;
+                if (highs[hHead] < left) hHead++;
+                if (lows[lHead] < left) lHead++;
+              }
+              best = Math.max(best, right - left + 1);
+            }
+            return best;
+          }
+
+  - slug: print-shop-split
+    title: Очередь в копицентре
+    language: python
+    difficulty: hard
+    category: algorithms
+    interview: false
+    minutes: 40
+    tags: [бинарный поиск по ответу, жадный алгоритм]
+    statement: |
+      В копицентр принесли стопку документов, их объёмы в страницах — список `pages`.
+      Работают `k` принтеров. Документы нельзя переставлять и делить: стопку режут на `k`
+      **непрерывных** частей (каждая часть — хотя бы один документ), и каждая часть уходит
+      на свой принтер. Все принтеры печатают с одинаковой скоростью, поэтому заказ будет
+      готов, когда закончит самый загруженный.
+
+      Напишите функцию `min_max_load(pages, k)`, которая возвращает наименьшую возможную
+      нагрузку (в страницах) самого загруженного принтера.
+
+      **Примеры**
+
+      ```
+      pages = [3, 1, 4, 1, 5, 9, 2, 6], k = 3  ->  14    # [3,1,4,1,5] [9,2] [6]
+      pages = [1, 2, 3, 100], k = 2            ->  100
+      pages = [5, 5, 5], k = 1                 ->  15
+      ```
+
+      **Ограничения**
+
+      * `1 ≤ k ≤ len(pages) ≤ 10^5`, `1 ≤ pages[i] ≤ 10^4`;
+      * динамика по всем разбиениям здесь слишком медленная.
+    starter: |
+      def min_max_load(pages, k):
+          pass
+    solution: |
+      def min_max_load(pages, k):
+          def parts_needed(cap):
+              parts, load = 1, 0
+              for p in pages:
+                  if load + p > cap:
+                      parts += 1
+                      load = 0
+                  load += p
+              return parts
+
+          lo, hi = max(pages), sum(pages)
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if parts_needed(mid) <= k:
+                  hi = mid
+              else:
+                  lo = mid + 1
+          return lo
+    hints:
+      - "Попробуйте ответить на обратный вопрос: если нагрузка на принтер ограничена числом cap, сколько частей понадобится?"
+      - "Для фиксированного cap минимальное число частей находится жадно: набирайте документы в текущую часть, пока помещаются. И чем больше cap, тем меньше частей — значит, по cap можно искать бинарным поиском."
+      - "Ищите cap на отрезке от max(pages) до sum(pages): если частей при cap получается не больше k, ответ ≤ cap, иначе ответ > cap."
+    spec:
+      function: min_max_load
+      time_limit_ms: 2000
+    tests:
+      - {args: [[3, 1, 4, 1, 5, 9, 2, 6], 3], expected: 14}
+      - {args: [[1, 2, 3, 100], 2], expected: 100}
+      - {args: [[5, 5, 5], 1], expected: 15}
+      - {name: Один документ, args: [[10], 1], expected: 10, hidden: true}
+      - {name: По документу на принтер, args: [[1, 1, 1, 1], 4], expected: 1, hidden: true}
+      - {name: Неравные документы, args: [[2, 3, 7, 1, 1, 4], 3], expected: 7, hidden: true}
+      - name: Огромная стопка
+        args_expr: "[[1] * 100000, 7]"
+        expected: 14286
+        hidden: true
+    variants:
+      javascript:
+        function: minMaxLoad
+        starter: |
+          function minMaxLoad(pages, k) {
+          }
+        solution: |
+          function minMaxLoad(pages, k) {
+            const partsNeeded = (cap) => {
+              let parts = 1;
+              let load = 0;
+              for (const p of pages) {
+                if (load + p > cap) {
+                  parts++;
+                  load = 0;
+                }
+                load += p;
+              }
+              return parts;
+            };
+            let lo = Math.max(...pages);
+            let hi = pages.reduce((a, b) => a + b, 0);
+            while (lo < hi) {
+              const mid = Math.floor((lo + hi) / 2);
+              if (partsNeeded(mid) <= k) hi = mid;
+              else lo = mid + 1;
+            }
+            return lo;
+          }
+
+  - slug: metro-route
+    title: Быстрее до станции
+    language: python
+    difficulty: hard
+    category: algorithms
+    interview: true
+    minutes: 40
+    tags: [графы, кратчайший путь, куча]
+    statement: |
+      Навигатор по метро вычисляет, за сколько минут можно доехать от станции `start` до
+      станции `finish`. Станции пронумерованы от `0` до `n - 1`. Перегоны заданы списком
+      `links`, каждый элемент — `[a, b, minutes]`: ехать между `a` и `b` можно в обе стороны,
+      время в пути `minutes ≥ 0`. Между двумя станциями бывает несколько перегонов
+      (например, обычный и экспресс).
+
+      Напишите функцию `travel_time(n, links, start, finish)`, которая возвращает минимальное
+      время в пути или `-1`, если доехать нельзя.
+
+      **Пример**
+
+      ```
+      n = 5
+      links = [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 5], [2, 3, 8], [3, 4, 3]]
+      start = 0, finish = 4  ->  11     # 0 → 2 → 1 → 3 → 4: 1 + 2 + 5 + 3
+      ```
+
+      **Ограничения**
+
+      * `1 ≤ n ≤ 10^5`, `0 ≤ len(links) ≤ 2·10^5`, `0 ≤ minutes ≤ 10^4`;
+      * алгоритм, который на каждом шаге ищет ближайшую станцию перебором всех станций,
+        работает за `O(n²)` и не уложится в лимит.
+    starter: |
+      def travel_time(n, links, start, finish):
+          pass
+    solution: |
+      import heapq
+
+
+      def travel_time(n, links, start, finish):
+          graph = [[] for _ in range(n)]
+          for a, b, w in links:
+              graph[a].append((b, w))
+              graph[b].append((a, w))
+          dist = [None] * n
+          dist[start] = 0
+          heap = [(0, start)]
+          while heap:
+              d, v = heapq.heappop(heap)
+              if d != dist[v]:
+                  continue
+              if v == finish:
+                  return d
+              for u, w in graph[v]:
+                  nd = d + w
+                  if dist[u] is None or nd < dist[u]:
+                      dist[u] = nd
+                      heapq.heappush(heap, (nd, u))
+          return -1
+    hints:
+      - "Почему обычный обход в ширину не подходит, когда у перегонов разное время?"
+      - "Алгоритм Дейкстры: всегда «окончательно» обрабатывайте станцию с наименьшим известным временем, а от неё пытайтесь улучшить время соседей. Веса неотрицательны, поэтому это корректно."
+      - "Храните кандидатов в куче (heapq) парами (время, станция). Достав пару, пропустите её, если время уже устарело (больше записанного в dist), иначе релаксируйте соседей и кладите в кучу улучшенные значения."
+    spec:
+      function: travel_time
+      time_limit_ms: 2000
+    tests:
+      - {args: [5, [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 5], [2, 3, 8], [3, 4, 3]], 0, 4], expected: 11}
+      - {args: [3, [[0, 1, 5], [1, 2, 5]], 2, 0], expected: 10}
+      - {args: [2, [[0, 1, 5], [0, 1, 2]], 0, 1], expected: 2}
+      - {name: Старт совпадает с финишем, args: [3, [[0, 1, 1]], 2, 2], expected: 0, hidden: true}
+      - {name: Нет пути, args: [4, [[0, 1, 1], [2, 3, 1]], 0, 3], expected: -1, hidden: true}
+      - {name: Бесплатные пересадки, args: [4, [[0, 1, 0], [1, 2, 0], [0, 3, 7], [2, 3, 1]], 0, 3], expected: 1, hidden: true}
+      - name: Длинная линия
+        args_expr: "[100000, [[i, i + 1, 1] for i in range(99999)] + [[0, 99999, 200000]], 0, 99999]"
+        expected: 99999
+        hidden: true
+    variants:
+      javascript:
+        function: travelTime
+        starter: |
+          function travelTime(n, links, start, finish) {
+          }
+        solution: |
+          class MinHeap {
+            constructor() {
+              this.items = [];
+            }
+            get size() {
+              return this.items.length;
+            }
+            push(item) {
+              const a = this.items;
+              a.push(item);
+              let i = a.length - 1;
+              while (i > 0) {
+                const p = (i - 1) >> 1;
+                if (a[p][0] <= a[i][0]) break;
+                [a[p], a[i]] = [a[i], a[p]];
+                i = p;
+              }
+            }
+            pop() {
+              const a = this.items;
+              const top = a[0];
+              const last = a.pop();
+              if (a.length > 0) {
+                a[0] = last;
+                let i = 0;
+                for (;;) {
+                  const l = 2 * i + 1;
+                  const r = l + 1;
+                  let m = i;
+                  if (l < a.length && a[l][0] < a[m][0]) m = l;
+                  if (r < a.length && a[r][0] < a[m][0]) m = r;
+                  if (m === i) break;
+                  [a[m], a[i]] = [a[i], a[m]];
+                  i = m;
+                }
+              }
+              return top;
+            }
+          }
+
+          function travelTime(n, links, start, finish) {
+            const graph = Array.from({ length: n }, () => []);
+            for (const [a, b, w] of links) {
+              graph[a].push([b, w]);
+              graph[b].push([a, w]);
+            }
+            const dist = new Array(n).fill(Infinity);
+            dist[start] = 0;
+            const heap = new MinHeap();
+            heap.push([0, start]);
+            while (heap.size) {
+              const [d, v] = heap.pop();
+              if (d !== dist[v]) continue;
+              if (v === finish) return d;
+              for (const [u, w] of graph[v]) {
+                if (d + w < dist[u]) {
+                  dist[u] = d + w;
+                  heap.push([d + w, u]);
+                }
+              }
+            }
+            return -1;
+          }

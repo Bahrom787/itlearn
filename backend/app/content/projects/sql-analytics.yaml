@@ -1,0 +1,363 @@
+slug: sql-analytics
+title: Аналитика интернет-магазина на SQL
+summary: Ответьте на вопросы владельца магазина пятью запросами — от простого фильтра до повторных покупок с CTE и оконной функцией
+description: |
+  Владелец небольшого интернет-магазина электроники и товаров для дома хочет лучше понимать
+  свой бизнес: кто покупает, сколько магазин зарабатывает по месяцам, кто самые ценные клиенты
+  и возвращаются ли люди за второй покупкой.
+
+  У вас есть выгрузка из базы магазина (SQLite) — четыре таблицы:
+
+  | Таблица | Столбцы |
+  | --- | --- |
+  | `customers` | `id`, `name`, `city`, `registered_at` (дата `'ГГГГ-ММ-ДД'`) |
+  | `products` | `id`, `title`, `category`, `price` |
+  | `orders` | `id`, `customer_id`, `order_date`, `status` (`'delivered'`, `'shipped'`, `'cancelled'`) |
+  | `order_items` | `id`, `order_id`, `product_id`, `quantity`, `price` — цена за штуку на момент заказа |
+
+  Сумма заказа — это сумма `quantity * price` по его позициям. **Выручкой** считаем только
+  заказы со статусом `'delivered'`.
+
+  В каждом шаге — один вопрос и один запрос. Шаги идут от простого к сложному: фильтры,
+  соединения, группировка по месяцам, рейтинг клиентов и, наконец, анализ повторных покупок
+  с помощью CTE и оконной функции. Проверка запускает запрос и на изменённых данных, поэтому
+  ответ должен вычисляться, а не подставляться вручную.
+language: sql
+level: beginner
+color: "#f29111"
+tags: [sql, аналитика, join, cte, оконные функции]
+xp_bonus: 150
+steps:
+  - title: Новые клиенты из Ташкента
+    task:
+      title: Клиенты из Ташкента за 2025 год
+      language: sql
+      difficulty: easy
+      minutes: 8
+      statement: |
+        Маркетологу нужен список клиентов из **Ташкента**, которые зарегистрировались в **2025 году**.
+
+        Выведите `name` и `registered_at`, отсортировав по дате регистрации (от ранней к поздней).
+      starter: |
+        -- напишите запрос здесь
+        SELECT name, registered_at
+        FROM customers
+        WHERE city = 'Ташкент';
+      solution: |
+        SELECT name, registered_at
+        FROM customers
+        WHERE city = 'Ташкент'
+          AND registered_at >= '2025-01-01'
+          AND registered_at < '2026-01-01'
+        ORDER BY registered_at;
+      hints:
+        - Сколько условий должно выполняться одновременно и как ограничить дату одним годом?
+        - Даты хранятся строками 'ГГГГ-ММ-ДД', поэтому год можно задать диапазоном от '2025-01-01' включительно до '2026-01-01' не включительно.
+        - Добавьте к городу два условия на registered_at через AND и ORDER BY registered_at.
+      tags: [where, order by]
+      spec: &shop
+        ordered: true
+        setup: |
+          CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT, registered_at TEXT);
+          CREATE TABLE products (id INTEGER PRIMARY KEY, title TEXT, category TEXT, price INTEGER);
+          CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers(id),
+                               order_date TEXT, status TEXT);
+          CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER REFERENCES orders(id),
+                                    product_id INTEGER REFERENCES products(id), quantity INTEGER, price INTEGER);
+
+          INSERT INTO customers VALUES
+            (1, 'Алишер Каримов', 'Ташкент', '2024-11-20'),
+            (2, 'Мария Иванова', 'Москва', '2025-01-14'),
+            (3, 'Дильноза Юсупова', 'Ташкент', '2025-02-03'),
+            (4, 'Тимур Расулов', 'Самарканд', '2025-02-27'),
+            (5, 'Екатерина Смирнова', 'Казань', '2025-03-11'),
+            (6, 'Бобур Ахмедов', 'Ташкент', '2025-04-05'),
+            (7, 'Ольга Павлова', 'Москва', '2025-04-22'),
+            (8, 'Шахзода Нурматова', 'Бухара', '2025-05-30');
+
+          INSERT INTO products VALUES
+            (1, 'Смартфон Redmi Note', 'Электроника', 2600000),
+            (2, 'Наушники беспроводные', 'Электроника', 450000),
+            (3, 'Чехол для телефона', 'Аксессуары', 90000),
+            (4, 'Чайник электрический', 'Для дома', 380000),
+            (5, 'Пылесос робот', 'Для дома', 3100000),
+            (6, 'Повербанк 20000 мА·ч', 'Аксессуары', 310000);
+
+          INSERT INTO orders VALUES
+            (1, 1, '2025-01-10', 'delivered'),
+            (2, 2, '2025-01-25', 'delivered'),
+            (3, 3, '2025-02-08', 'delivered'),
+            (4, 1, '2025-02-15', 'delivered'),
+            (5, 4, '2025-03-02', 'cancelled'),
+            (6, 5, '2025-03-18', 'delivered'),
+            (7, 3, '2025-03-29', 'delivered'),
+            (8, 6, '2025-04-12', 'delivered'),
+            (9, 2, '2025-04-20', 'shipped'),
+            (10, 7, '2025-04-28', 'delivered'),
+            (11, 1, '2025-05-06', 'delivered'),
+            (12, 8, '2025-06-02', 'cancelled');
+
+          INSERT INTO order_items VALUES
+            (1, 1, 1, 1, 2600000), (2, 1, 3, 1, 90000),
+            (3, 2, 2, 1, 450000),
+            (4, 3, 4, 1, 380000), (5, 3, 6, 2, 310000),
+            (6, 4, 2, 2, 450000),
+            (7, 5, 5, 1, 3100000),
+            (8, 6, 5, 1, 2950000),
+            (9, 7, 3, 3, 90000),
+            (10, 8, 1, 1, 2600000), (11, 8, 2, 1, 450000),
+            (12, 9, 4, 2, 380000),
+            (13, 10, 6, 1, 310000),
+            (14, 11, 3, 2, 85000),
+            (15, 12, 1, 1, 2600000);
+      tests:
+        - name: Клиенты из Ташкента за 2025 год
+          expected: {columns: [name, registered_at], rows: [["Дильноза Юсупова", "2025-02-03"], ["Бобур Ахмедов", "2025-04-05"]]}
+        - name: Границы года
+          setup: |
+            INSERT INTO customers VALUES
+              (9, 'Санжар Холматов', 'Ташкент', '2025-12-31'),
+              (10, 'Лола Хамидова', 'Ташкент', '2026-01-01');
+          expected: {columns: [name, registered_at], rows: [["Дильноза Юсупова", "2025-02-03"], ["Бобур Ахмедов", "2025-04-05"], ["Санжар Холматов", "2025-12-31"]]}
+        - name: Другие клиенты
+          hidden: true
+          setup: |
+            DELETE FROM customers WHERE id = 3;
+            INSERT INTO customers VALUES
+              (11, 'Жасур Мирзаев', 'Ташкент', '2025-01-01'),
+              (12, 'Камола Азимова', 'Наманган', '2025-08-08'),
+              (13, 'Анвар Юлдашев', 'Ташкент', '2025-09-15');
+          expected: {columns: [name, registered_at], rows: [["Жасур Мирзаев", "2025-01-01"], ["Бобур Ахмедов", "2025-04-05"], ["Анвар Юлдашев", "2025-09-15"]]}
+
+  - title: Суммы заказов
+    task:
+      title: Доставленные заказы и их суммы
+      language: sql
+      difficulty: easy
+      minutes: 12
+      statement: |
+        Для сверки с бухгалтерией нужен список **доставленных** заказов (`status = 'delivered'`):
+
+        * `order_id` — номер заказа;
+        * `customer` — имя клиента;
+        * `total` — сумма заказа (сумма `quantity * price` по всем его позициям).
+
+        Отсортируйте по `order_id`.
+      starter: |
+        -- напишите запрос здесь
+        SELECT o.id AS order_id, c.name AS customer
+        FROM orders AS o
+        JOIN customers AS c ON c.id = o.customer_id
+        WHERE o.status = 'delivered'
+        ORDER BY o.id;
+      solution: |
+        SELECT o.id AS order_id,
+               c.name AS customer,
+               SUM(oi.quantity * oi.price) AS total
+        FROM orders AS o
+        JOIN customers AS c ON c.id = o.customer_id
+        JOIN order_items AS oi ON oi.order_id = o.id
+        WHERE o.status = 'delivered'
+        GROUP BY o.id, c.name
+        ORDER BY o.id;
+      hints:
+        - Из какой таблицы брать позиции заказа и сколько строк получится на один заказ после соединения?
+        - Присоедините order_items, сгруппируйте строки по заказу и посчитайте SUM от произведения количества на цену.
+        - "Добавьте JOIN order_items AS oi ON oi.order_id = o.id, затем GROUP BY o.id, c.name и SUM(oi.quantity * oi.price) AS total."
+      tags: [join, group by]
+      spec: *shop
+      tests:
+        - name: Доставленные заказы
+          expected: {columns: [order_id, customer, total], rows: [[1, "Алишер Каримов", 2690000], [2, "Мария Иванова", 450000], [3, "Дильноза Юсупова", 1000000], [4, "Алишер Каримов", 900000], [6, "Екатерина Смирнова", 2950000], [7, "Дильноза Юсупова", 270000], [8, "Бобур Ахмедов", 3050000], [10, "Ольга Павлова", 310000], [11, "Алишер Каримов", 170000]]}
+        - name: Заказ доставлен позже
+          setup: "UPDATE orders SET status = 'delivered' WHERE id = 9;"
+          expected: {columns: [order_id, customer, total], rows: [[1, "Алишер Каримов", 2690000], [2, "Мария Иванова", 450000], [3, "Дильноза Юсупова", 1000000], [4, "Алишер Каримов", 900000], [6, "Екатерина Смирнова", 2950000], [7, "Дильноза Юсупова", 270000], [8, "Бобур Ахмедов", 3050000], [9, "Мария Иванова", 760000], [10, "Ольга Павлова", 310000], [11, "Алишер Каримов", 170000]]}
+        - name: Новый заказ из нескольких позиций
+          hidden: true
+          setup: |
+            INSERT INTO orders VALUES (13, 4, '2025-06-10', 'delivered');
+            INSERT INTO order_items VALUES (16, 13, 2, 1, 430000), (17, 13, 3, 2, 90000), (18, 13, 6, 1, 300000);
+            UPDATE orders SET status = 'cancelled' WHERE id = 2;
+          expected: {columns: [order_id, customer, total], rows: [[1, "Алишер Каримов", 2690000], [3, "Дильноза Юсупова", 1000000], [4, "Алишер Каримов", 900000], [6, "Екатерина Смирнова", 2950000], [7, "Дильноза Юсупова", 270000], [8, "Бобур Ахмедов", 3050000], [10, "Ольга Павлова", 310000], [11, "Алишер Каримов", 170000], [13, "Тимур Расулов", 910000]]}
+
+  - title: Выручка по месяцам
+    task:
+      title: Выручка и число заказов по месяцам
+      language: sql
+      difficulty: medium
+      minutes: 15
+      statement: |
+        Владелец хочет видеть динамику продаж. По **доставленным** заказам посчитайте для каждого месяца:
+
+        * `month` — месяц заказа в формате `'ГГГГ-ММ'`;
+        * `orders_count` — количество доставленных заказов;
+        * `revenue` — выручку, то есть сумму `quantity * price` по позициям этих заказов.
+
+        Отсортируйте по `month`. Месяцы без доставленных заказов выводить не нужно.
+      starter: |
+        -- напишите запрос здесь
+        SELECT strftime('%Y-%m', o.order_date) AS month,
+               COUNT(*) AS orders_count,
+               SUM(oi.quantity * oi.price) AS revenue
+        FROM orders AS o
+        JOIN order_items AS oi ON oi.order_id = o.id
+        WHERE o.status = 'delivered'
+        GROUP BY month
+        ORDER BY month;
+      solution: |
+        SELECT strftime('%Y-%m', o.order_date) AS month,
+               COUNT(DISTINCT o.id) AS orders_count,
+               SUM(oi.quantity * oi.price) AS revenue
+        FROM orders AS o
+        JOIN order_items AS oi ON oi.order_id = o.id
+        WHERE o.status = 'delivered'
+        GROUP BY month
+        ORDER BY month;
+      hints:
+        - Заготовка почти верна. Сколько строк даёт заказ из двух позиций после JOIN с order_items и что тогда считает COUNT(*)?
+        - Нужно считать разные заказы, а не строки позиций.
+        - Замените COUNT(*) на COUNT(DISTINCT o.id).
+      tags: [group by, даты, join]
+      spec: *shop
+      tests:
+        - name: Выручка по месяцам
+          expected: {columns: [month, orders_count, revenue], rows: [["2025-01", 2, 3140000], ["2025-02", 2, 1900000], ["2025-03", 2, 3220000], ["2025-04", 2, 3360000], ["2025-05", 1, 170000]]}
+        - name: Июньский заказ
+          setup: |
+            INSERT INTO orders VALUES (13, 6, '2025-06-21', 'delivered');
+            INSERT INTO order_items VALUES (16, 13, 4, 1, 380000), (17, 13, 3, 1, 90000);
+          expected: {columns: [month, orders_count, revenue], rows: [["2025-01", 2, 3140000], ["2025-02", 2, 1900000], ["2025-03", 2, 3220000], ["2025-04", 2, 3360000], ["2025-05", 1, 170000], ["2025-06", 1, 470000]]}
+        - name: Отмены и новые месяцы
+          hidden: true
+          setup: |
+            UPDATE orders SET status = 'cancelled' WHERE id = 7;
+            INSERT INTO orders VALUES (14, 2, '2025-07-03', 'delivered'), (15, 7, '2025-07-19', 'delivered');
+            INSERT INTO order_items VALUES (18, 14, 1, 1, 2500000), (19, 14, 2, 1, 450000), (20, 15, 6, 3, 310000);
+          expected: {columns: [month, orders_count, revenue], rows: [["2025-01", 2, 3140000], ["2025-02", 2, 1900000], ["2025-03", 1, 2950000], ["2025-04", 2, 3360000], ["2025-05", 1, 170000], ["2025-07", 2, 3880000]]}
+
+  - title: Лучшие клиенты
+    task:
+      title: Топ-3 клиента по выручке
+      language: sql
+      difficulty: medium
+      minutes: 15
+      statement: |
+        Магазин хочет поблагодарить самых ценных клиентов. По **доставленным** заказам найдите
+        трёх клиентов с наибольшей суммой покупок:
+
+        * `customer` — имя клиента;
+        * `orders_count` — сколько у него доставленных заказов;
+        * `spent` — общая сумма его доставленных заказов.
+
+        Отсортируйте по `spent` по убыванию, при равной сумме — по `customer`. Выведите не больше трёх строк.
+      starter: |
+        -- напишите запрос здесь
+        SELECT c.name AS customer
+        FROM customers AS c
+        LIMIT 3;
+      solution: |
+        SELECT c.name AS customer,
+               COUNT(DISTINCT o.id) AS orders_count,
+               SUM(oi.quantity * oi.price) AS spent
+        FROM customers AS c
+        JOIN orders AS o ON o.customer_id = c.id
+        JOIN order_items AS oi ON oi.order_id = o.id
+        WHERE o.status = 'delivered'
+        GROUP BY c.id, c.name
+        ORDER BY spent DESC, customer
+        LIMIT 3;
+      hints:
+        - Какие три таблицы нужно соединить, чтобы от клиента дойти до позиций его заказов?
+        - Соедините customers → orders → order_items, оставьте доставленные заказы и сгруппируйте по клиенту; заказы считайте через COUNT(DISTINCT ...).
+        - Отсортируйте по spent DESC, затем по customer и добавьте LIMIT 3.
+      tags: [join, group by, limit]
+      spec: *shop
+      tests:
+        - name: Топ-3 клиента
+          expected: {columns: [customer, orders_count, spent], rows: [["Алишер Каримов", 3, 3760000], ["Бобур Ахмедов", 1, 3050000], ["Екатерина Смирнова", 1, 2950000]]}
+        - name: Крупная покупка нового клиента
+          setup: |
+            INSERT INTO orders VALUES (13, 8, '2025-06-15', 'delivered');
+            INSERT INTO order_items VALUES (16, 13, 5, 2, 3100000);
+          expected: {columns: [customer, orders_count, spent], rows: [["Шахзода Нурматова", 1, 6200000], ["Алишер Каримов", 3, 3760000], ["Бобур Ахмедов", 1, 3050000]]}
+        - name: Отменённые заказы не в счёт
+          hidden: true
+          setup: |
+            UPDATE orders SET status = 'cancelled' WHERE id IN (1, 6);
+            INSERT INTO orders VALUES (14, 7, '2025-06-20', 'delivered');
+            INSERT INTO order_items VALUES (17, 14, 1, 1, 2600000);
+          expected: {columns: [customer, orders_count, spent], rows: [["Бобур Ахмедов", 1, 3050000], ["Ольга Павлова", 2, 2910000], ["Дильноза Юсупова", 2, 1270000]]}
+
+  - title: Повторные покупки
+    task:
+      title: Через сколько дней клиенты возвращаются
+      language: sql
+      difficulty: medium
+      minutes: 25
+      statement: |
+        Важный показатель для магазина — возвращаются ли клиенты. Для каждого клиента, у которого
+        есть **хотя бы два доставленных** заказа, выведите:
+
+        * `customer` — имя;
+        * `first_order` — дата первого доставленного заказа;
+        * `second_order` — дата второго доставленного заказа;
+        * `days_between` — сколько дней прошло между ними (целое число).
+
+        Отсортируйте по `days_between`, затем по `customer`.
+
+        Решите задачу с помощью CTE и оконной функции: например, пронумеруйте доставленные заказы
+        каждого клиента по дате через `ROW_NUMBER()` или возьмите дату следующего заказа через `LEAD()`.
+        Разницу в днях в SQLite удобно считать через `julianday`.
+      starter: |
+        -- напишите запрос здесь
+        WITH numbered AS (
+          SELECT o.customer_id,
+                 o.order_date,
+                 ROW_NUMBER() OVER (PARTITION BY o.customer_id ORDER BY o.order_date) AS rn
+          FROM orders AS o
+          WHERE o.status = 'delivered'
+        )
+        SELECT c.name AS customer, n.order_date AS first_order
+        FROM numbered AS n
+        JOIN customers AS c ON c.id = n.customer_id
+        WHERE n.rn = 1
+        ORDER BY customer;
+      solution: |
+        WITH numbered AS (
+          SELECT o.customer_id,
+                 o.order_date,
+                 ROW_NUMBER() OVER (PARTITION BY o.customer_id ORDER BY o.order_date, o.id) AS rn
+          FROM orders AS o
+          WHERE o.status = 'delivered'
+        )
+        SELECT c.name AS customer,
+               f.order_date AS first_order,
+               s.order_date AS second_order,
+               CAST(julianday(s.order_date) - julianday(f.order_date) AS INTEGER) AS days_between
+        FROM numbered AS f
+        JOIN numbered AS s ON s.customer_id = f.customer_id AND s.rn = 2
+        JOIN customers AS c ON c.id = f.customer_id
+        WHERE f.rn = 1
+        ORDER BY days_between, customer;
+      hints:
+        - Как по CTE numbered получить в одной строке и первый, и второй заказ одного клиента?
+        - Соедините CTE с самим собой — одна копия для rn = 1, другая для rn = 2 того же клиента. Клиенты с одним заказом при INNER JOIN отсеются сами.
+        - "Разница дат: CAST(julianday(s.order_date) - julianday(f.order_date) AS INTEGER). Не забудьте отсортировать по days_between и customer."
+      tags: [cte, оконные функции, даты]
+      spec: *shop
+      tests:
+        - name: Повторные покупатели
+          expected: {columns: [customer, first_order, second_order, days_between], rows: [["Алишер Каримов", "2025-01-10", "2025-02-15", 36], ["Дильноза Юсупова", "2025-02-08", "2025-03-29", 49]]}
+        - name: Второй заказ доставлен
+          setup: "UPDATE orders SET status = 'delivered' WHERE id = 9;"
+          expected: {columns: [customer, first_order, second_order, days_between], rows: [["Алишер Каримов", "2025-01-10", "2025-02-15", 36], ["Дильноза Юсупова", "2025-02-08", "2025-03-29", 49], ["Мария Иванова", "2025-01-25", "2025-04-20", 85]]}
+        - name: Порядок по дате, а не по номеру заказа
+          hidden: true
+          setup: |
+            INSERT INTO orders VALUES
+              (13, 6, '2025-03-01', 'delivered'),
+              (14, 8, '2025-06-20', 'delivered'),
+              (15, 8, '2025-07-05', 'delivered'),
+              (16, 5, '2025-03-20', 'cancelled');
+            INSERT INTO order_items VALUES (16, 13, 3, 1, 90000), (17, 14, 2, 1, 450000), (18, 15, 4, 1, 380000);
+          expected: {columns: [customer, first_order, second_order, days_between], rows: [["Шахзода Нурматова", "2025-06-20", "2025-07-05", 15], ["Алишер Каримов", "2025-01-10", "2025-02-15", 36], ["Бобур Ахмедов", "2025-03-01", "2025-04-12", 42], ["Дильноза Юсупова", "2025-02-08", "2025-03-29", 49]]}

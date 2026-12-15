@@ -1,0 +1,2048 @@
+slug: typescript-basics
+title: TypeScript для начинающих
+short: Типы, интерфейсы, объединения, обобщения, утилитарные типы и классы
+description: |
+  TypeScript — это JavaScript с системой типов. Он проверяет программу ещё до запуска и находит
+  опечатки, пропущенные проверки на `null` и неверные аргументы прямо в редакторе.
+
+  В курсе мы разберём базовые типы и вывод типов, массивы и кортежи, интерфейсы, объединения
+  и сужение типов, перечисления, строгую проверку `null`, типизацию функций, обобщения,
+  утилитарные типы, пользовательские проверки типов и классы с модификаторами доступа.
+
+  Для курса нужно знать основы JavaScript: переменные, функции, массивы, объекты и классы.
+  Все решения проверяются компилятором в режиме `--strict`.
+language: typescript
+level: intermediate
+color: "#3178c6"
+icon: typescript
+order: 40
+prerequisites: [javascript-basics]
+tags: [typescript, типизация, frontend]
+outcomes:
+  - Описывать данные с помощью типов, интерфейсов и кортежей
+  - Использовать объединения и сужение типов вместо проверок «на авось»
+  - Писать безопасный код со строгой проверкой null и undefined
+  - Создавать обобщённые функции и применять утилитарные типы
+  - Писать пользовательские type guards и классы с модификаторами доступа
+modules:
+  - title: Зачем нужны типы
+    description: Что даёт TypeScript, базовые типы, вывод типов, массивы и кортежи.
+    lessons:
+      - slug: why-types
+        title: Зачем JavaScript типы
+        minutes: 10
+        xp: 10
+        theory: |
+          ## Ошибки, которые видно только при запуске
+
+          JavaScript — динамический язык: тип переменной выясняется во время работы программы.
+          Это удобно, но многие ошибки проявляются только тогда, когда пользователь уже нажал кнопку.
+
+          ```js
+          function priceWithTax(order) {
+            return order.price * 1.2;
+          }
+
+          priceWithTax({ prise: 100 }); // NaN — опечатка в имени поля
+          ```
+
+          Программа не упала, она тихо вернула `NaN`, и ошибка всплывёт где-то дальше, в итоговой сумме.
+
+          ## Что делает TypeScript
+
+          TypeScript добавляет к JavaScript **аннотации типов**. Специальная программа — компилятор `tsc` —
+          проверяет их до запуска и сообщает о несоответствиях.
+
+          ```ts
+          function priceWithTax(order: { price: number }): number {
+            return order.price * 1.2;
+          }
+
+          priceWithTax({ prise: 100 });
+          // Ошибка: объект может содержать только известные свойства,
+          // а 'prise' не существует в типе '{ price: number }'
+          ```
+
+          Ту же опечатку теперь подсвечивает редактор, ещё до сохранения файла.
+
+          ## Типы исчезают при сборке
+
+          Браузер и Node.js выполняют обычный JavaScript. Компилятор проверяет типы, а затем **стирает** их:
+          `order: { price: number }` превращается просто в `order`. Отсюда важное следствие: типы не
+          проверяют данные во время работы. Если сервер прислал строку вместо числа, TypeScript об этом
+          не узнает — такие данные нужно проверять кодом (об этом урок про type guards).
+
+          ## Что ещё дают типы
+
+          * **Подсказки в редакторе**: после точки видно, какие поля и методы есть у объекта.
+          * **Безопасный рефакторинг**: переименовали поле — компилятор покажет все места, которые надо поправить.
+          * **Документация в коде**: сигнатура `function send(to: string, retries?: number): Promise<boolean>`
+            рассказывает о функции больше, чем комментарий.
+
+          ## Режим strict
+
+          Флаг `--strict` включает набор строгих проверок, самая важная из которых — строгая проверка
+          `null` и `undefined`. В этом курсе все задачи проверяются именно в строгом режиме:
+          так вы сразу привыкнете писать надёжный код.
+
+          ## Типичная ошибка
+
+          Глушить ошибки типом `any`:
+
+          ```ts
+          function total(items: any) {
+            return items.reduce((s: any, i: any) => s + i.price, 0);
+          }
+          ```
+
+          `any` отключает проверку: компилятор молча пропустит и `total(42)`, и опечатку `i.prise`.
+          Каждый `any` — это место, где TypeScript больше не помогает. Если тип заранее неизвестен,
+          используйте `unknown` — о нём следующий урок.
+        quiz:
+          - question: "Когда TypeScript находит ошибки типов?"
+            options: ["Во время работы программы в браузере", "До запуска, при компиляции и в редакторе", "Только после публикации сайта"]
+            answer: 1
+            explanation: "Проверка типов происходит при компиляции, а в браузер попадает обычный JavaScript."
+          - question: "Защищают ли типы TypeScript от неверных данных, пришедших с сервера?"
+            options: ["Да, всегда", "Нет, типы стираются при сборке — данные нужно проверять кодом", "Только в режиме strict"]
+            answer: 1
+            explanation: "Во время выполнения аннотаций уже нет, поэтому внешние данные проверяют вручную."
+          - question: "Чем опасен тип any?"
+            options: ["Замедляет программу", "Отключает проверку типов для значения", "Запрещён в strict-режиме"]
+            answer: 1
+            explanation: "С any компилятор разрешает любые операции и перестаёт находить ошибки."
+
+      - slug: basic-types
+        title: Базовые типы
+        minutes: 14
+        xp: 10
+        theory: |
+          ## Аннотации
+
+          Тип указывают после имени через двоеточие. Чаще всего аннотируют параметры функций
+          и возвращаемое значение.
+
+          ```ts
+          let city: string = "Новосибирск";
+          let floor: number = 7;
+          let hasLift: boolean = true;
+
+          function describe(street: string, house: number): string {
+            return `${street}, д. ${house}`;
+          }
+          ```
+
+          Если передать не тот тип — `describe("Ленина", "5")`, — компилятор сообщит:
+          аргумент типа `string` нельзя передать в параметр типа `number`.
+
+          ## Примитивные типы
+
+          | Тип | Значения |
+          | --- | --- |
+          | `string` | любые строки |
+          | `number` | целые и дробные числа, `NaN`, `Infinity` |
+          | `boolean` | `true`, `false` |
+          | `null` | только `null` |
+          | `undefined` | только `undefined` |
+          | `bigint` | большие целые: `10n` |
+
+          Обратите внимание: типы пишутся с маленькой буквы. `String` и `Number` с большой — это объекты-обёртки,
+          их в аннотациях не используют.
+
+          ## void и never
+
+          `void` — функция ничего не возвращает. `never` — функция никогда не завершается нормально,
+          например всегда бросает ошибку.
+
+          ```ts
+          function log(message: string): void {
+            console.log(message);
+          }
+
+          function fail(reason: string): never {
+            throw new Error(reason);
+          }
+          ```
+
+          ## any и unknown
+
+          Оба типа означают «что угодно», но ведут себя противоположно:
+
+          ```ts
+          let a: any = "текст";
+          a.toFixed(2);           // компилятор молчит, а при запуске — ошибка
+
+          let u: unknown = "текст";
+          // u.toUpperCase();     // ошибка компиляции: сначала проверьте тип
+          if (typeof u === "string") {
+            u.toUpperCase();      // теперь можно
+          }
+          ```
+
+          `unknown` заставляет проверить значение перед использованием. Это безопасная замена `any`
+          для данных, тип которых заранее неизвестен.
+
+          ## Типичная ошибка
+
+          Сложить строку с числом и не заметить:
+
+          ```ts
+          function nextPage(current: string): number {
+            return current + 1; // ошибка: string нельзя вернуть как number
+          }
+          ```
+
+          В JavaScript `"2" + 1` даёт `"21"`, и баг остался бы незамеченным. TypeScript ловит его сразу.
+          Исправление — явно преобразовать строку: `Number(current) + 1`.
+        quiz:
+          - question: "Какой тип у значения NaN?"
+            options: ["nan", "number", "undefined"]
+            answer: 1
+            explanation: "NaN — особое значение типа number."
+          - question: "Что можно сделать со значением типа unknown без проверки?"
+            options: ["Вызвать любой метод", "Почти ничего: сначала нужно сузить тип", "Сложить с числом"]
+            answer: 1
+            explanation: "unknown требует проверки typeof или другой проверки перед использованием."
+          - question: "Какой тип возвращает функция, которая ничего не возвращает?"
+            options: ["null", "void", "never"]
+            answer: 1
+            explanation: "void означает отсутствие результата; never — что функция не завершается вовсе."
+        task:
+          title: Подпись папки
+          language: typescript
+          difficulty: easy
+          minutes: 10
+          tags: [типы, строки]
+          statement: |
+            Почтовый клиент показывает рядом с названием папки число писем. Напишите функцию
+
+            ```ts
+            buildLabel(name: string, count: number, urgent: boolean): string
+            ```
+
+            * обычная подпись — `"Название (N)"`;
+            * если писем 0 — вместо числа пишется `пусто`: `"Название (пусто)"`;
+            * если `urgent` равно `true`, в начало добавляется `"! "`.
+
+            ```ts
+            buildLabel("Входящие", 5, false); // "Входящие (5)"
+            buildLabel("Задачи", 2, true);    // "! Задачи (2)"
+            buildLabel("Спам", 0, false);     // "Спам (пусто)"
+            ```
+          starter: |
+            function buildLabel(name: string, count: number, urgent: boolean): string {
+              return name;
+            }
+          solution: |
+            function buildLabel(name: string, count: number, urgent: boolean): string {
+              const amount: string = count === 0 ? "пусто" : String(count);
+              const label: string = `${name} (${amount})`;
+              return urgent ? `! ${label}` : label;
+            }
+          hints:
+            - "Из каких частей состоит подпись и какая из них меняется, когда писем нет?"
+            - "Сначала вычислите текст в скобках, затем соберите подпись шаблонной строкой."
+            - "Префикс \"! \" добавьте в самом конце тернарным оператором по значению urgent."
+          spec:
+            function: buildLabel
+          tests:
+            - {args: ["Входящие", 5, false], expected: "Входящие (5)"}
+            - {args: ["Задачи", 2, true], expected: "! Задачи (2)"}
+            - {args: ["Спам", 0, false], expected: "Спам (пусто)"}
+            - {args: ["Срочное", 0, true], expected: "! Срочное (пусто)", hidden: true}
+            - {args: ["Архив", 120, false], expected: "Архив (120)", hidden: true}
+
+      - slug: inference
+        title: Вывод типов
+        minutes: 13
+        xp: 10
+        theory: |
+          ## Компилятор догадывается сам
+
+          Писать тип у каждой переменной не нужно. Если значение задано сразу, TypeScript **выводит**
+          тип из него.
+
+          ```ts
+          let title = "Отчёт";       // string
+          let pages = 12;            // number
+          const ready = true;        // true — литеральный тип, о нём ниже
+          const tags = ["q1", "q2"]; // string[]
+
+          title = 5; // ошибка: number нельзя присвоить переменной типа string
+          ```
+
+          Тип определился один раз и дальше не меняется. Наведите курсор на переменную в редакторе —
+          он покажет выведенный тип.
+
+          ## Вывод для функций
+
+          Тип результата функции тоже выводится по `return`:
+
+          ```ts
+          function toKm(meters: number) {
+            return meters / 1000;     // результат: number
+          }
+
+          function findUser(id: number) {
+            if (id === 0) {
+              return null;
+            }
+            return { id, name: "гость" };
+          }
+          // результат: { id: number; name: string } | null
+          ```
+
+          А вот параметры функции компилятор вывести не может — их нужно аннотировать. Без аннотации
+          в строгом режиме будет ошибка «параметр неявно имеет тип any».
+
+          ## let и const
+
+          ```ts
+          let size = "M";     // string — значение может стать любым
+          const unit = "кг";  // "кг" — константа никогда не изменится
+          ```
+
+          Для `const` TypeScript выводит **литеральный тип** — не просто «строка», а именно `"кг"`.
+          Это пригодится в уроке про объединения.
+
+          ## Когда писать тип явно
+
+          * у параметров функций — всегда;
+          * у возвращаемого значения публичных функций — желательно: так ошибка внутри функции
+            не «утечёт» в вызывающий код;
+          * у пустых массивов и переменных без начального значения: `const ids: number[] = []`.
+
+          ## Типичная ошибка
+
+          Пустой массив без типа:
+
+          ```ts
+          const result = [];   // any[] — компилятор не знает, что там будет
+          result.push("abc");
+          result.push(42);     // никакой ошибки
+          ```
+
+          Объявляйте тип сразу: `const result: string[] = [];`. Вторая ошибка — дублировать очевидное:
+          `const count: number = 0` ничего не добавляет к `const count = 0`, только шум.
+        quiz:
+          - question: "Какой тип выведет TypeScript для let x = 10?"
+            options: ["10", "number", "any"]
+            answer: 1
+            explanation: "Для let выводится общий тип number, так как значение может измениться."
+          - question: "Какой тип у const mode = \"dark\"?"
+            options: ["string", "\"dark\"", "any"]
+            answer: 1
+            explanation: "Константа не меняется, поэтому выводится литеральный тип \"dark\"."
+          - question: "Что нужно аннотировать обязательно в strict-режиме?"
+            options: ["Все переменные", "Параметры функций", "Возвращаемые значения"]
+            answer: 1
+            explanation: "Параметры не из чего вывести, иначе они неявно станут any, а strict это запрещает."
+        task:
+          title: Сводка по числам
+          language: typescript
+          difficulty: easy
+          minutes: 12
+          tags: [вывод типов, массивы]
+          statement: |
+            Напишите функцию `summarize(values: number[])`, которая возвращает объект
+            `{ min, max, average }`, где `average` — среднее, округлённое до двух знаков после запятой.
+
+            Для пустого массива функция возвращает `null`.
+
+            Тип результата можно не писать — пусть TypeScript выведет его сам.
+
+            ```ts
+            summarize([3, 9, 6]);  // { min: 3, max: 9, average: 6 }
+            summarize([1, 2, 2]);  // { min: 1, max: 2, average: 1.67 }
+            summarize([]);         // null
+            ```
+          starter: |
+            function summarize(values: number[]) {
+              return null;
+            }
+          solution: |
+            function summarize(values: number[]) {
+              if (values.length === 0) {
+                return null;
+              }
+              let min = values[0];
+              let max = values[0];
+              let sum = 0;
+              for (const value of values) {
+                if (value < min) {
+                  min = value;
+                }
+                if (value > max) {
+                  max = value;
+                }
+                sum += value;
+              }
+              const average = Math.round((sum / values.length) * 100) / 100;
+              return { min, max, average };
+            }
+          hints:
+            - "Какое значение взять стартовым для минимума и максимума, чтобы не ошибиться с отрицательными числами?"
+            - "Обработайте пустой массив в самом начале, затем одним циклом обновляйте min, max и сумму."
+            - "Округление до двух знаков: Math.round(x * 100) / 100."
+          spec:
+            function: summarize
+          tests:
+            - {args: [[3, 9, 6]], expected: {min: 3, max: 9, average: 6}}
+            - {args: [[1, 2, 2]], expected: {min: 1, max: 2, average: 1.67}}
+            - {args: [[10]], expected: {min: 10, max: 10, average: 10}}
+            - {args: [[]], expected: null, hidden: true}
+            - {args: [[-5, 5, 0, 1]], expected: {min: -5, max: 5, average: 0.25}, hidden: true}
+
+      - slug: arrays-tuples
+        title: Массивы и кортежи
+        minutes: 14
+        xp: 10
+        theory: |
+          ## Массивы
+
+          Тип массива записывают двумя способами — они полностью равнозначны:
+
+          ```ts
+          const prices: number[] = [120, 99.9, 450];
+          const names: Array<string> = ["Аня", "Глеб"];
+
+          prices.push("бесплатно"); // ошибка: string нельзя добавить в number[]
+          ```
+
+          Методы массивов знают тип элементов: в `prices.map((p) => p * 2)` параметр `p` автоматически
+          имеет тип `number`, а результат — `number[]`.
+
+          ## Массив только для чтения
+
+          `readonly` запрещает изменять массив:
+
+          ```ts
+          function sum(values: readonly number[]): number {
+            // values.push(1); — ошибка: push не существует у readonly number[]
+            return values.reduce((a, b) => a + b, 0);
+          }
+          ```
+
+          Так функция обещает вызывающему коду, что не испортит его данные.
+
+          ## Кортежи
+
+          **Кортеж** — массив фиксированной длины, где у каждой позиции свой тип:
+
+          ```ts
+          const point: [number, number] = [55.75, 37.62];
+          const entry: [string, number] = ["яблоки", 3];
+
+          const [product, qty] = entry; // product: string, qty: number
+          ```
+
+          Кортежи удобны, когда функция возвращает несколько значений: `useState` в React возвращает
+          именно кортеж `[значение, функция]`. Позициям можно дать имена для читаемости:
+          `type Range = [start: number, end: number];`.
+
+          ## Массив кортежей
+
+          ```ts
+          const stock: [string, number][] = [
+            ["груши", 4],
+            ["сливы", 10],
+          ];
+          stock.sort((a, b) => b[1] - a[1]); // по убыванию количества
+          ```
+
+          Функция сравнения в `sort` возвращает отрицательное число, если `a` должен идти раньше `b`.
+          Метод `sort` в современных движках **устойчивый**: элементы с равным ключом сохраняют
+          исходный порядок.
+
+          ## Типичная ошибка
+
+          Ожидать, что TypeScript сам выведет кортеж:
+
+          ```ts
+          const pair = ["Москва", 13];   // (string | number)[] — не кортеж!
+          const big: number = pair[1];   // ошибка: string | number нельзя присвоить number
+          ```
+
+          Литерал массива выводится как обычный массив. Чтобы получить кортеж, укажите тип явно:
+          `const pair: [string, number] = ["Москва", 13];`. И помните: `sort` меняет исходный массив —
+          если он пришёл извне, сначала сделайте копию.
+        quiz:
+          - question: "Чем кортеж [string, number] отличается от (string | number)[]?"
+            options: ["Ничем", "У кортежа фиксированы длина и тип каждой позиции", "Кортеж нельзя перебрать циклом"]
+            answer: 1
+            explanation: "Кортеж знает тип каждого элемента по позиции, а массив объединения — нет."
+          - question: "Что запрещает тип readonly number[]?"
+            options: ["Читать элементы", "Изменять массив: push, pop, присваивание по индексу", "Передавать массив в функции"]
+            answer: 1
+            explanation: "readonly убирает изменяющие методы и запись по индексу."
+          - question: "Какой тип выведется для const x = [\"a\", 1]?"
+            options: ["[string, number]", "(string | number)[]", "any[]"]
+            answer: 1
+            explanation: "Литерал массива по умолчанию выводится как массив, а не кортеж."
+        task:
+          title: Таблица результатов
+          language: typescript
+          difficulty: medium
+          minutes: 15
+          tags: [кортежи, массивы, сортировка]
+          statement: |
+            Есть два массива: имена участников и их баллы (по позициям). Напишите функцию
+
+            ```ts
+            zipScores(names: string[], scores: number[]): [string, number][]
+            ```
+
+            которая составляет пары `[имя, балл]` и возвращает их по убыванию баллов. При равных баллах
+            сохраняется исходный порядок участников. Если массивы разной длины, лишние элементы длинного
+            массива игнорируются.
+
+            ```ts
+            zipScores(["Аня", "Боря", "Вика"], [7, 9, 8]);
+            // [["Боря", 9], ["Вика", 8], ["Аня", 7]]
+            zipScores(["Аня", "Боря"], [5]);
+            // [["Аня", 5]]
+            ```
+          starter: |
+            function zipScores(names: string[], scores: number[]): [string, number][] {
+              return [];
+            }
+          solution: |
+            function zipScores(names: string[], scores: number[]): [string, number][] {
+              const length = Math.min(names.length, scores.length);
+              const pairs: [string, number][] = [];
+              for (let i = 0; i < length; i++) {
+                pairs.push([names[i], scores[i]]);
+              }
+              return pairs.sort((a, b) => b[1] - a[1]);
+            }
+          hints:
+            - "Сколько пар можно составить, если один массив длиннее другого?"
+            - "Соберите массив кортежей циклом до Math.min(длина1, длина2), объявив его тип явно: [string, number][]."
+            - "Отсортируйте пары функцией сравнения по второму элементу: (a, b) => b[1] - a[1]."
+          spec:
+            function: zipScores
+          tests:
+            - {args: [["Аня", "Боря", "Вика"], [7, 9, 8]], expected: [["Боря", 9], ["Вика", 8], ["Аня", 7]]}
+            - {args: [["Аня", "Боря"], [5]], expected: [["Аня", 5]]}
+            - {args: [["Икс"], [1, 2, 3]], expected: [["Икс", 1]]}
+            - {args: [[], []], expected: [], hidden: true}
+            - {args: [["A", "B", "C"], [3, 3, 5]], expected: [["C", 5], ["A", 3], ["B", 3]], hidden: true}
+
+  - title: Описываем данные
+    description: Объектные типы и интерфейсы, объединения, перечисления и строгая проверка null.
+    lessons:
+      - slug: object-types
+        title: Объектные типы и интерфейсы
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Форма объекта
+
+          Тип объекта описывает, какие у него поля и каких они типов. Чтобы не повторять описание,
+          ему дают имя через `type` или `interface`.
+
+          ```ts
+          interface Product {
+            readonly sku: string;   // нельзя изменить после создания
+            title: string;
+            price: number;
+            discount?: number;      // необязательное поле
+          }
+
+          const lamp: Product = { sku: "L-01", title: "Лампа", price: 1490 };
+          lamp.price = 1290;   // можно
+          lamp.sku = "L-02";   // ошибка: свойство только для чтения
+          ```
+
+          * `?` после имени делает поле необязательным. Его тип становится `number | undefined`.
+          * `readonly` запрещает присваивание после создания объекта.
+
+          ## type или interface
+
+          ```ts
+          type Point = { x: number; y: number };
+          interface Size { width: number; height: number }
+          ```
+
+          Для описания объектов они почти взаимозаменяемы. Отличия: `interface` можно расширять через
+          `extends` и «дописывать» повторным объявлением, а `type` умеет описывать не только объекты,
+          но и объединения, кортежи, примитивы. Распространённое соглашение: `interface` для объектов
+          и классов, `type` для всего остального.
+
+          ```ts
+          interface Book extends Product {
+            author: string;
+          }
+          ```
+
+          ## Структурная типизация
+
+          TypeScript сравнивает типы **по форме**, а не по имени. Если у объекта есть все нужные поля
+          нужных типов, он подходит — даже если его тип назван иначе или у него есть лишние поля.
+
+          ```ts
+          function printPrice(p: { title: string; price: number }) {
+            console.log(`${p.title}: ${p.price} ₽`);
+          }
+          printPrice(lamp); // подходит: у Product есть title и price
+          ```
+
+          Исключение — объектный литерал, переданный напрямую: для него лишние поля считаются опечаткой.
+
+          ## Типичная ошибка
+
+          Проверять необязательное числовое поле на «истинность»:
+
+          ```ts
+          function finalPrice(p: Product): number {
+            if (p.discount) {
+              return p.price - p.discount;
+            }
+            return p.price;
+          }
+          ```
+
+          Здесь ошибки нет, но в похожем коде, где `0` — осмысленное значение (оценка 0, нулевой этаж),
+          проверка `if (value)` его пропустит. Отсутствие поля проверяйте явно: `p.discount !== undefined`.
+        quiz:
+          - question: "Что означает знак ? в записи discount?: number?"
+            options: ["Поле может быть null", "Поле может отсутствовать", "Поле только для чтения"]
+            answer: 1
+            explanation: "Необязательное поле может отсутствовать, тогда его значение — undefined."
+          - question: "Подойдёт ли объект с лишними полями туда, где ожидается тип с меньшим набором полей?"
+            options: ["Никогда", "Да, если это не объектный литерал, переданный напрямую", "Только при any"]
+            answer: 1
+            explanation: "Типизация структурная, но для свежих объектных литералов лишние поля считаются ошибкой."
+          - question: "Что умеет type, но не умеет interface?"
+            options: ["Описывать поля объекта", "Описывать объединения, например \"a\" | \"b\"", "Использовать readonly"]
+            answer: 1
+            explanation: "Объединения и кортежи описываются через type."
+        task:
+          title: Карточка книги
+          language: typescript
+          difficulty: easy
+          minutes: 12
+          tags: [интерфейсы, объекты]
+          statement: |
+            Опишите интерфейс `Book` с полями `title` (только для чтения), `author`, `year` и необязательным
+            числовым полем `rating`. Затем напишите функцию `describeBook(book: Book): string`.
+
+            Формат: `«Название», Автор, год`. Если у книги есть рейтинг, в конце добавляется ` — R/5`.
+            Рейтинг 0 — тоже рейтинг, его нужно показать.
+
+            ```ts
+            describeBook({ title: "Дюна", author: "Фрэнк Герберт", year: 1965 });
+            // "«Дюна», Фрэнк Герберт, 1965"
+            describeBook({ title: "Дюна", author: "Фрэнк Герберт", year: 1965, rating: 5 });
+            // "«Дюна», Фрэнк Герберт, 1965 — 5/5"
+            ```
+          starter: |
+            interface Book {
+              readonly title: string;
+              author: string;
+              year: number;
+            }
+
+            function describeBook(book: Book): string {
+              return book.title;
+            }
+          solution: |
+            interface Book {
+              readonly title: string;
+              author: string;
+              year: number;
+              rating?: number;
+            }
+
+            function describeBook(book: Book): string {
+              const base = `«${book.title}», ${book.author}, ${book.year}`;
+              if (book.rating !== undefined) {
+                return `${base} — ${book.rating}/5`;
+              }
+              return base;
+            }
+          hints:
+            - "Чего не хватает в интерфейсе Book из заготовки, чтобы обратиться к book.rating?"
+            - "Добавьте необязательное поле rating?: number и соберите основную строку шаблоном."
+            - "Проверяйте наличие рейтинга через book.rating !== undefined — проверка if (book.rating) пропустит ноль."
+          spec:
+            function: describeBook
+          tests:
+            - args: [{title: "Дюна", author: "Фрэнк Герберт", year: 1965}]
+              expected: "«Дюна», Фрэнк Герберт, 1965"
+            - args: [{title: "Дюна", author: "Фрэнк Герберт", year: 1965, rating: 5}]
+              expected: "«Дюна», Фрэнк Герберт, 1965 — 5/5"
+            - args: [{title: "Пикник на обочине", author: "Стругацкие", year: 1972, rating: 4.5}]
+              expected: "«Пикник на обочине», Стругацкие, 1972 — 4.5/5"
+            - args: [{title: "Черновик", author: "Аноним", year: 2024, rating: 0}]
+              expected: "«Черновик», Аноним, 2024 — 0/5"
+              hidden: true
+
+      - slug: unions-narrowing
+        title: Объединения и сужение типов
+        minutes: 16
+        xp: 15
+        theory: |
+          ## Одно из нескольких
+
+          **Объединение** (union) записывается через `|` и означает «значение одного из этих типов».
+
+          ```ts
+          function formatId(id: number | string): string {
+            if (typeof id === "number") {
+              return id.toFixed(0);   // здесь id: number
+            }
+            return id.toUpperCase();  // здесь id: string
+          }
+          ```
+
+          Внутри `if` компилятор знает, что `id` — число, а после него — что строка. Это называется
+          **сужением типа** (narrowing).
+
+          ## Литеральные типы
+
+          Тип может состоять из конкретных значений:
+
+          ```ts
+          type Size = "S" | "M" | "L";
+          let size: Size = "M";
+          size = "XL"; // ошибка: "XL" не входит в Size
+          ```
+
+          Редактор подскажет все допустимые варианты, а опечатка станет ошибкой компиляции.
+
+          ## Размеченные объединения
+
+          Самый полезный приём — объединение объектов с общим полем-меткой:
+
+          ```ts
+          type Notice =
+            | { kind: "email"; address: string }
+            | { kind: "sms"; phone: string; length: number };
+
+          function target(n: Notice): string {
+            switch (n.kind) {
+              case "email":
+                return n.address;   // доступно только address
+              case "sms":
+                return n.phone;     // доступны phone и length
+            }
+          }
+          ```
+
+          По значению `kind` TypeScript понимает, какой именно объект перед ним, и разрешает обращаться
+          только к его полям.
+
+          ## Другие способы сузить тип
+
+          * `typeof x === "string"` — для примитивов;
+          * `Array.isArray(x)` — для массивов;
+          * `"phone" in n` — есть ли поле в объекте;
+          * `x instanceof Date` — для классов;
+          * сравнение с литералом: `if (n.kind === "sms")`.
+
+          ## Проверка полноты
+
+          Если добавить в объединение новый вариант и забыть его обработать, хочется получить ошибку.
+          Для этого в ветке `default` значение присваивают переменной типа `never`:
+
+          ```ts
+          default: {
+            const unreachable: never = n;
+            return unreachable;
+          }
+          ```
+
+          Пока обработаны все варианты, туда ничего не попадёт. Новый необработанный вариант вызовет
+          ошибку компиляции.
+
+          ## Типичная ошибка
+
+          Обращаться к полю, которое есть не у всех вариантов:
+
+          ```ts
+          function phoneOf(n: Notice) {
+            return n.phone; // ошибка: у варианта "email" нет phone
+          }
+          ```
+
+          Сначала сузьте тип проверкой `n.kind === "sms"`, и только потом читайте `n.phone`.
+        quiz:
+          - question: "Что такое сужение типа?"
+            options: ["Удаление полей из объекта", "Уточнение типа внутри ветки после проверки", "Приведение числа к целому"]
+            answer: 1
+            explanation: "После проверки typeof, in или сравнения с меткой компилятор знает более точный тип."
+          - question: "Какой тип у переменной x в ветке else после if (typeof x === \"string\"), если x: string | number?"
+            options: ["string", "number", "string | number"]
+            answer: 1
+            explanation: "Вариант string отсечён проверкой, остался number."
+          - question: "Зачем присваивать значение переменной типа never в default?"
+            options: ["Чтобы ускорить код", "Чтобы получить ошибку, если какой-то вариант не обработан", "Это обязательный синтаксис switch"]
+            answer: 1
+            explanation: "Необработанный вариант не может быть присвоен never, и компилятор сообщит об этом."
+        task:
+          title: Площадь фигуры
+          language: typescript
+          difficulty: medium
+          minutes: 15
+          tags: [объединения, сужение типов]
+          statement: |
+            Фигуры описаны размеченным объединением:
+
+            ```ts
+            type Shape =
+              | { kind: "circle"; radius: number }
+              | { kind: "rect"; width: number; height: number }
+              | { kind: "triangle"; base: number; height: number };
+            ```
+
+            Напишите функцию `area(shape: Shape): number`, которая возвращает площадь, округлённую до двух
+            знаков после запятой. Площадь круга — `Math.PI * r * r`, прямоугольника — `width * height`,
+            треугольника — `base * height / 2`.
+
+            ```ts
+            area({ kind: "circle", radius: 1 });             // 3.14
+            area({ kind: "rect", width: 2, height: 3 });     // 6
+            area({ kind: "triangle", base: 4, height: 5 });  // 10
+            ```
+          starter: |
+            type Shape =
+              | { kind: "circle"; radius: number }
+              | { kind: "rect"; width: number; height: number }
+              | { kind: "triangle"; base: number; height: number };
+
+            function area(shape: Shape): number {
+              return 0;
+            }
+          solution: |
+            type Shape =
+              | { kind: "circle"; radius: number }
+              | { kind: "rect"; width: number; height: number }
+              | { kind: "triangle"; base: number; height: number };
+
+            function rawArea(shape: Shape): number {
+              switch (shape.kind) {
+                case "circle":
+                  return Math.PI * shape.radius * shape.radius;
+                case "rect":
+                  return shape.width * shape.height;
+                case "triangle":
+                  return (shape.base * shape.height) / 2;
+                default: {
+                  const unreachable: never = shape;
+                  return unreachable;
+                }
+              }
+            }
+
+            function area(shape: Shape): number {
+              return Math.round(rawArea(shape) * 100) / 100;
+            }
+          hints:
+            - "По какому полю можно понять, какая фигура пришла в функцию?"
+            - "Сделайте switch по shape.kind — внутри каждой ветки TypeScript разрешит читать поля только этой фигуры."
+            - "Посчитайте площадь в нужной ветке и округлите результат через Math.round(x * 100) / 100."
+          spec:
+            function: area
+          tests:
+            - {args: [{kind: "circle", radius: 1}], expected: 3.14}
+            - {args: [{kind: "rect", width: 2, height: 3}], expected: 6}
+            - {args: [{kind: "triangle", base: 4, height: 5}], expected: 10}
+            - {args: [{kind: "circle", radius: 2.5}], expected: 19.63, hidden: true}
+            - {args: [{kind: "circle", radius: 0}], expected: 0, hidden: true}
+            - {args: [{kind: "triangle", base: 3, height: 3}], expected: 4.5, hidden: true}
+
+      - slug: enums-vs-literals
+        title: Перечисления и литеральные объединения
+        minutes: 13
+        xp: 10
+        theory: |
+          ## Набор именованных значений
+
+          Часто переменная может принимать одно из нескольких фиксированных значений: статус заказа,
+          роль пользователя, направление. В TypeScript для этого есть два инструмента.
+
+          ## enum
+
+          ```ts
+          enum Role {
+            Guest = "guest",
+            Editor = "editor",
+            Admin = "admin",
+          }
+
+          function canPublish(role: Role): boolean {
+            return role === Role.Editor || role === Role.Admin;
+          }
+
+          canPublish(Role.Admin); // true
+          ```
+
+          `enum` — одна из немногих возможностей TypeScript, которая **не стирается** при сборке:
+          компилятор создаёт настоящий объект `Role`. Если значения не указать, они станут числами
+          `0, 1, 2…`, и в логах вместо понятного `"admin"` вы увидите `2`.
+
+          ## Объединение строковых литералов
+
+          ```ts
+          type Role = "guest" | "editor" | "admin";
+
+          function canPublish(role: Role): boolean {
+            return role === "editor" || role === "admin";
+          }
+
+          canPublish("admin"); // true
+          canPublish("root");  // ошибка компиляции
+          ```
+
+          Такой тип полностью исчезает после компиляции, проверяется так же строго, редактор подсказывает
+          варианты. Значения — обычные строки, поэтому их удобно получать из JSON и отправлять на сервер.
+
+          ## Что выбрать
+
+          | | `enum` | объединение литералов |
+          | --- | --- | --- |
+          | Код после сборки | создаётся объект | ничего |
+          | Значения из JSON | нужно приводить | подходят как есть |
+          | Список значений во время работы | `Object.values(Role)` | нужно хранить отдельно |
+
+          Во многих современных проектах выбирают объединения литералов, а если нужен список значений
+          во время работы — объект с `as const`:
+
+          ```ts
+          const ROLES = ["guest", "editor", "admin"] as const;
+          type Role = (typeof ROLES)[number]; // "guest" | "editor" | "admin"
+          ```
+
+          ## Конечный автомат
+
+          Литеральные типы удобны для описания переходов между состояниями: каждому состоянию
+          соответствует следующее, а компилятор следит, чтобы не появилось несуществующего состояния.
+
+          ## Типичная ошибка
+
+          Числовой enum без явных значений и сравнение с «магическими» числами:
+
+          ```ts
+          enum Status { Draft, Published }
+          if (post.status === 1) { /* ... */ } // что такое 1?
+          ```
+
+          Добавили новый статус в начало списка — все номера сдвинулись, и старые данные в базе
+          стали означать другое. Давайте значениям явные строковые имена или используйте объединение литералов.
+        quiz:
+          - question: "Что остаётся в JavaScript-коде после компиляции type Dir = \"up\" | \"down\"?"
+            options: ["Объект Dir", "Ничего", "Массив [\"up\", \"down\"]"]
+            answer: 1
+            explanation: "Псевдонимы типов полностью стираются при компиляции."
+          - question: "Какие значения получат элементы enum Color { Red, Green } по умолчанию?"
+            options: ["\"Red\" и \"Green\"", "0 и 1", "1 и 2"]
+            answer: 1
+            explanation: "Числовые enum по умолчанию нумеруются с нуля."
+          - question: "Что даёт as const в const ROLES = [\"a\", \"b\"] as const?"
+            options: ["Массив становится readonly кортежем литералов", "Массив копируется", "Ничего"]
+            answer: 0
+            explanation: "as const сохраняет точные литеральные типы и делает массив только для чтения."
+        task:
+          title: Следующий статус заказа
+          language: typescript
+          difficulty: easy
+          minutes: 10
+          tags: [литеральные типы, объединения]
+          statement: |
+            Статус заказа описан объединением литералов:
+
+            ```ts
+            type OrderStatus = "new" | "paid" | "shipped" | "delivered" | "cancelled";
+            ```
+
+            Напишите функцию `nextStatus(status: OrderStatus): OrderStatus`, которая возвращает следующий
+            статус в цепочке `new → paid → shipped → delivered`.
+
+            Статусы `delivered` и `cancelled` конечные: для них возвращается тот же статус.
+
+            ```ts
+            nextStatus("new");       // "paid"
+            nextStatus("delivered"); // "delivered"
+            ```
+          starter: |
+            type OrderStatus = "new" | "paid" | "shipped" | "delivered" | "cancelled";
+
+            function nextStatus(status: OrderStatus): OrderStatus {
+              return status;
+            }
+          solution: |
+            type OrderStatus = "new" | "paid" | "shipped" | "delivered" | "cancelled";
+
+            function nextStatus(status: OrderStatus): OrderStatus {
+              switch (status) {
+                case "new":
+                  return "paid";
+                case "paid":
+                  return "shipped";
+                case "shipped":
+                  return "delivered";
+                case "delivered":
+                case "cancelled":
+                  return status;
+              }
+            }
+          hints:
+            - "Сколько разных случаев нужно обработать и какие из них ведут себя одинаково?"
+            - "Используйте switch по status: в каждой ветке верните следующий литерал."
+            - "Конечные статусы можно объединить двумя case подряд и вернуть сам status."
+          spec:
+            function: nextStatus
+          tests:
+            - {args: ["new"], expected: "paid"}
+            - {args: ["paid"], expected: "shipped"}
+            - {args: ["shipped"], expected: "delivered"}
+            - {args: ["delivered"], expected: "delivered", hidden: true}
+            - {args: ["cancelled"], expected: "cancelled", hidden: true}
+
+      - slug: strict-null
+        title: Строгая проверка null
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Ошибка на миллиард
+
+          Обращение к полю у `null` или `undefined` — одна из самых частых ошибок в JavaScript:
+          `Cannot read properties of undefined`. В строгом режиме (`strictNullChecks`, входит в `--strict`)
+          TypeScript не даёт её совершить.
+
+          ```ts
+          function firstWord(text: string | null): string {
+            return text.split(" ")[0];
+            // ошибка: 'text' is possibly 'null'
+          }
+          ```
+
+          Без строгого режима `null` неявно входит в любой тип. Со строгим — только если это указано явно.
+
+          ## Как проверить
+
+          Самый понятный способ — обычная проверка, после которой тип сужается:
+
+          ```ts
+          function firstWord(text: string | null): string {
+            if (text === null) {
+              return "";
+            }
+            return text.split(" ")[0]; // здесь text: string
+          }
+          ```
+
+          ## Опциональная цепочка ?.
+
+          Оператор `?.` обращается к полю, только если слева не `null` и не `undefined`. Иначе
+          всё выражение сразу становится `undefined`.
+
+          ```ts
+          interface Order {
+            delivery?: { courier?: { name: string } };
+          }
+
+          const courierName = order.delivery?.courier?.name; // string | undefined
+          ```
+
+          ## Запасное значение ??
+
+          `??` подставляет значение справа, если слева `null` или `undefined`. В паре с `?.` это короткий
+          способ получить безопасный результат:
+
+          ```ts
+          const name = order.delivery?.courier?.name ?? "не назначен";
+          ```
+
+          В отличие от `||`, оператор `??` не трогает `0` и пустую строку. Если пустую строку тоже нужно
+          считать отсутствием значения, проверьте это отдельно.
+
+          ## Восклицательный знак
+
+          Постфиксный `!` говорит компилятору: «поверь, здесь не `null`».
+
+          ```ts
+          const input = document.querySelector("input")!;
+          ```
+
+          Проверки при этом не происходит. Если вы ошиблись — программа упадёт во время выполнения.
+          Используйте `!` только когда точно знаете больше компилятора, а в остальных случаях пишите
+          настоящую проверку.
+
+          ## Типичная ошибка
+
+          Цепочка `?.`, которая обрывается раньше времени:
+
+          ```ts
+          const city = user.address?.city.trim();
+          ```
+
+          Если `address` есть, а `city` в нём `undefined`, вызов `.trim()` упадёт. Знак `?.` нужен перед
+          каждым звеном, которое может отсутствовать: `user.address?.city?.trim()`.
+        quiz:
+          - question: "Чему равно выражение a?.b, если a равно null?"
+            options: ["null", "undefined", "Будет ошибка"]
+            answer: 1
+            explanation: "Опциональная цепочка возвращает undefined, если слева null или undefined."
+          - question: "Чем ?? отличается от ||?"
+            options: ["Ничем", "?? срабатывает только для null и undefined, а || — для любых ложных значений", "?? работает только с числами"]
+            answer: 1
+            explanation: "0 ?? 5 даёт 0, а 0 || 5 даёт 5."
+          - question: "Что делает постфиксный ! в value!.length?"
+            options: ["Проверяет value на null во время выполнения", "Только убирает null из типа, без проверки", "Инвертирует значение"]
+            answer: 1
+            explanation: "Это утверждение для компилятора — никакой проверки при запуске нет."
+        task:
+          title: Город пользователя
+          language: typescript
+          difficulty: easy
+          minutes: 12
+          tags: ["null", опциональная цепочка]
+          statement: |
+            Даны типы:
+
+            ```ts
+            interface Address {
+              city?: string | null;
+            }
+
+            interface User {
+              name: string;
+              address?: Address | null;
+            }
+            ```
+
+            Напишите функцию `cityOf(user: User): string`, которая возвращает город пользователя без пробелов
+            по краям. Если адреса нет, города нет или город — пустая строка (в том числе из одних пробелов),
+            верните `"не указан"`.
+
+            ```ts
+            cityOf({ name: "Аня", address: { city: " Омск " } }); // "Омск"
+            cityOf({ name: "Боря" });                              // "не указан"
+            ```
+          starter: |
+            interface Address {
+              city?: string | null;
+            }
+
+            interface User {
+              name: string;
+              address?: Address | null;
+            }
+
+            function cityOf(user: User): string {
+              return "не указан";
+            }
+          solution: |
+            interface Address {
+              city?: string | null;
+            }
+
+            interface User {
+              name: string;
+              address?: Address | null;
+            }
+
+            function cityOf(user: User): string {
+              const city = user.address?.city?.trim() ?? "";
+              return city === "" ? "не указан" : city;
+            }
+          hints:
+            - "На каких шагах по цепочке user → address → city может встретиться null или undefined?"
+            - "Пройдите по цепочке оператором ?. перед каждым звеном, которое может отсутствовать, и обрежьте пробелы."
+            - "Через ?? превратите отсутствие значения в пустую строку, а пустую строку замените на \"не указан\"."
+          spec:
+            function: cityOf
+          tests:
+            - {args: [{name: "Аня", address: {city: " Омск "}}], expected: "Омск"}
+            - {args: [{name: "Боря"}], expected: "не указан"}
+            - {args: [{name: "Вика", address: {city: "Тула"}}], expected: "Тула"}
+            - {args: [{name: "Гена", address: null}], expected: "не указан", hidden: true}
+            - {args: [{name: "Даша", address: {city: "   "}}], expected: "не указан", hidden: true}
+            - {args: [{name: "Ефим", address: {city: null}}], expected: "не указан", hidden: true}
+
+  - title: Функции и обобщения
+    description: Типизация функций, обобщённые функции и утилитарные типы.
+    lessons:
+      - slug: functions
+        title: Типизация функций
+        minutes: 15
+        xp: 10
+        theory: |
+          ## Параметры и результат
+
+          У функции типизируют параметры и, по желанию, возвращаемое значение:
+
+          ```ts
+          function percent(part: number, total: number): number {
+            return (part / total) * 100;
+          }
+
+          const half = (n: number): number => n / 2;
+          ```
+
+          ## Необязательные параметры и значения по умолчанию
+
+          ```ts
+          function greet(name: string, title?: string): string {
+            return title ? `${title} ${name}` : name;
+          }
+
+          function repeat(text: string, times: number = 2): string {
+            return text.repeat(times);
+          }
+          ```
+
+          Необязательный параметр (`title?: string`) внутри функции имеет тип `string | undefined`.
+          Необязательные параметры должны идти после обязательных.
+
+          ## Остаточные параметры
+
+          Если число аргументов заранее неизвестно, их собирают в массив через `...`:
+
+          ```ts
+          function maxOf(first: number, ...rest: number[]): number {
+            let best = first;
+            for (const n of rest) {
+              if (n > best) best = n;
+            }
+            return best;
+          }
+
+          maxOf(3, 8, 1); // 8
+          ```
+
+          Тип остаточного параметра — всегда массив.
+
+          ## Тип функции
+
+          Функцию можно передать как аргумент. Её тип записывается стрелкой:
+
+          ```ts
+          type Formatter = (value: number) => string;
+
+          function printAll(values: number[], format: Formatter): void {
+            for (const v of values) console.log(format(v));
+          }
+
+          printAll([1.5, 2], (v) => `${v.toFixed(1)} ₽`);
+          ```
+
+          Параметр `v` в стрелочной функции не нужно аннотировать: TypeScript берёт его тип из `Formatter`.
+          Это называется **контекстной типизацией**.
+
+          ## Перегрузки
+
+          Иногда функция принимает разные комбинации аргументов. Тогда пишут несколько сигнатур
+          и одну реализацию. Но чаще проще обойтись объединением в параметре: перегрузки нужны редко.
+
+          ## Типичная ошибка
+
+          Необязательный параметр без проверки:
+
+          ```ts
+          function initials(first: string, last?: string): string {
+            return first[0] + last[0]; // ошибка: 'last' is possibly 'undefined'
+          }
+          ```
+
+          Компилятор напоминает, что `last` может не прийти. Проверьте его (`last ? last[0] : ""`)
+          или задайте значение по умолчанию.
+        quiz:
+          - question: "Какой тип у параметра title внутри функции f(title?: string)?"
+            options: ["string", "string | undefined", "string | null"]
+            answer: 1
+            explanation: "Необязательный параметр может не прийти, тогда он равен undefined."
+          - question: "Какой тип у остаточного параметра ...ids?"
+            options: ["Любой", "Всегда массив, например number[]", "Кортеж из одного элемента"]
+            answer: 1
+            explanation: "Все оставшиеся аргументы собираются в массив."
+          - question: "Как записать тип функции, принимающей строку и возвращающей boolean?"
+            options: ["(s: string) => boolean", "function(string): boolean", "string -> boolean"]
+            answer: 0
+            explanation: "Тип функции записывается стрелкой: параметры слева, результат справа."
+        task:
+          title: Склеивание пути
+          language: typescript
+          difficulty: medium
+          minutes: 15
+          tags: [функции, остаточные параметры, строки]
+          statement: |
+            Напишите функцию `joinPath(...parts: string[]): string`, которая склеивает части URL-пути
+            через `/`.
+
+            * У каждой части убираются слэши в начале и в конце.
+            * Пустые части (в том числе состоявшие только из слэшей) пропускаются.
+            * Если первая переданная часть начиналась со `/`, результат тоже начинается со `/`.
+            * Без аргументов результат — пустая строка.
+
+            ```ts
+            joinPath("users", "42", "posts");    // "users/42/posts"
+            joinPath("/api/", "/v1/", "items");  // "/api/v1/items"
+            joinPath("a", "", "b/");             // "a/b"
+            ```
+          starter: |
+            function joinPath(...parts: string[]): string {
+              return parts.join("/");
+            }
+          solution: |
+            function trimSlashes(part: string): string {
+              let start = 0;
+              let end = part.length;
+              while (start < end && part[start] === "/") {
+                start++;
+              }
+              while (end > start && part[end - 1] === "/") {
+                end--;
+              }
+              return part.slice(start, end);
+            }
+
+            function joinPath(...parts: string[]): string {
+              const absolute = parts.length > 0 && parts[0].startsWith("/");
+              const clean = parts.map(trimSlashes).filter((p) => p !== "");
+              return (absolute ? "/" : "") + clean.join("/");
+            }
+          hints:
+            - "Что должно произойти с частью \"/v1/\", прежде чем её можно будет склеивать с остальными?"
+            - "Напишите вспомогательную функцию, которая убирает слэши по краям одной строки, и примените её к каждой части через map."
+            - "Отфильтруйте пустые строки, склейте через join(\"/\") и добавьте ведущий слэш, если parts[0] начинался с \"/\"."
+          spec:
+            function: joinPath
+          tests:
+            - {args: ["users", "42", "posts"], expected: "users/42/posts"}
+            - {args: ["/api/", "/v1/", "items"], expected: "/api/v1/items"}
+            - {args: ["a", "", "b/"], expected: "a/b"}
+            - {args: [], expected: "", hidden: true}
+            - {args: ["/", "x"], expected: "/x", hidden: true}
+            - {args: ["docs//", "//", "//guide"], expected: "docs/guide", hidden: true}
+
+      - slug: generics
+        title: Обобщения (generics)
+        minutes: 16
+        xp: 15
+        theory: |
+          ## Одна функция для разных типов
+
+          Допустим, нужна функция, которая возвращает последний элемент массива. Для чисел, строк,
+          объектов логика одинаковая. Писать её с `any` — значит потерять тип результата:
+
+          ```ts
+          function lastAny(items: any[]): any {
+            return items[items.length - 1];
+          }
+          const x = lastAny([1, 2, 3]); // any — компилятор больше не помогает
+          ```
+
+          ## Параметр типа
+
+          **Обобщение** (generic) — это функция с параметром типа. Его пишут в угловых скобках:
+
+          ```ts
+          function last<T>(items: T[]): T | undefined {
+            return items[items.length - 1];
+          }
+
+          const n = last([1, 2, 3]);      // number | undefined
+          const s = last(["а", "б"]);     // string | undefined
+          ```
+
+          `T` — как переменная, только для типа. При вызове TypeScript сам подставляет вместо `T`
+          конкретный тип по аргументам. Можно указать его и явно: `last<string>([])`.
+
+          ## Несколько параметров
+
+          ```ts
+          function pair<A, B>(first: A, second: B): [A, B] {
+            return [first, second];
+          }
+          const p = pair("id", 7); // [string, number]
+          ```
+
+          ## Ограничения
+
+          Иногда от типа нужно минимальное свойство. Ограничение задаётся через `extends`:
+
+          ```ts
+          function longest<T extends { length: number }>(a: T, b: T): T {
+            return a.length >= b.length ? a : b;
+          }
+
+          longest("кот", "собака");  // работает со строками
+          longest([1, 2], [3]);      // и с массивами
+          longest(10, 20);           // ошибка: у number нет length
+          ```
+
+          ## Обобщённые типы
+
+          Обобщёнными бывают и типы, и интерфейсы:
+
+          ```ts
+          interface Page<T> {
+            items: T[];
+            total: number;
+          }
+          const users: Page<{ name: string }> = { items: [{ name: "Ада" }], total: 1 };
+          ```
+
+          Вы уже встречали обобщения: `Array<number>`, `Promise<string>`, `Record<string, number>`.
+
+          ## Двумерный результат
+
+          Если функция возвращает «массив массивов» того же типа, тип результата — `T[][]`.
+          Внутри функции такой результат удобно собирать с помощью `slice`, который возвращает кусок
+          массива того же типа.
+
+          ## Типичная ошибка
+
+          Объявить параметр типа и не связать им вход и выход:
+
+          ```ts
+          function first<T>(items: unknown[]): T {
+            return items[0] as T; // «доверьтесь мне» — проверки нет
+          }
+          ```
+
+          Параметр типа полезен, когда он связывает несколько мест сигнатуры: тип элементов входного
+          массива и тип результата. Если `T` встречается в сигнатуре один раз, обобщение скорее всего лишнее.
+        quiz:
+          - question: "Какой тип вернёт last([true, false]) для function last<T>(items: T[]): T | undefined?"
+            options: ["any", "boolean | undefined", "T"]
+            answer: 1
+            explanation: "T выводится из аргумента как boolean."
+          - question: "Что означает запись <T extends { length: number }>?"
+            options: ["T наследует класс", "T — любой тип, у которого есть числовое поле length", "T обязательно массив"]
+            answer: 1
+            explanation: "extends в обобщении задаёт ограничение: тип должен иметь указанную форму."
+          - question: "Какой тип у результата функции, разбивающей T[] на группы?"
+            options: ["T[]", "T[][]", "[T, T]"]
+            answer: 1
+            explanation: "Массив групп, каждая из которых — массив элементов типа T."
+        task:
+          title: Разбить на пачки
+          language: typescript
+          difficulty: easy
+          minutes: 12
+          tags: [обобщения, массивы]
+          statement: |
+            Напишите обобщённую функцию `chunk<T>(items: T[], size: number): T[][]`, которая разбивает
+            массив на пачки по `size` элементов. Последняя пачка может быть короче.
+
+            Если `size` меньше 1, верните пустой массив. Исходный массив менять нельзя.
+
+            ```ts
+            chunk([1, 2, 3, 4, 5], 2);  // [[1, 2], [3, 4], [5]]
+            chunk(["a", "b"], 5);       // [["a", "b"]]
+            ```
+          starter: |
+            function chunk<T>(items: T[], size: number): T[][] {
+              return [items];
+            }
+          solution: |
+            function chunk<T>(items: T[], size: number): T[][] {
+              if (size < 1) {
+                return [];
+              }
+              const result: T[][] = [];
+              for (let i = 0; i < items.length; i += size) {
+                result.push(items.slice(i, i + size));
+              }
+              return result;
+            }
+          hints:
+            - "С каких индексов начинается каждая пачка, если её размер — size?"
+            - "Идите циклом по индексу с шагом size и вырезайте кусок через slice."
+            - "Начните с проверки size < 1 и пустого результата типа T[][]; slice(i, i + size) сам обрежет последнюю пачку."
+          spec:
+            function: chunk
+          tests:
+            - {args: [[1, 2, 3, 4, 5], 2], expected: [[1, 2], [3, 4], [5]]}
+            - {args: [["a", "b"], 5], expected: [["a", "b"]]}
+            - {args: [[1, 2, 3], 1], expected: [[1], [2], [3]]}
+            - {args: [[], 3], expected: [], hidden: true}
+            - {args: [[1, 2, 3], 0], expected: [], hidden: true}
+            - {args: [[1, 2, 3, 4], 2], expected: [[1, 2], [3, 4]], hidden: true}
+
+      - slug: utility-types
+        title: Утилитарные типы
+        minutes: 15
+        xp: 15
+        theory: |
+          ## Типы из типов
+
+          TypeScript умеет строить новые типы на основе существующих. Для частых случаев есть готовые
+          **утилитарные типы**. Возьмём модель задачи из трекера:
+
+          ```ts
+          type Status = "todo" | "doing" | "done";
+
+          interface Task {
+            id: number;
+            title: string;
+            status: Status;
+            assignee?: string;
+          }
+          ```
+
+          ## Partial и Required
+
+          `Partial<T>` делает все поля необязательными. Это идеальный тип для «частичного обновления»:
+
+          ```ts
+          function updateTask(task: Task, patch: Partial<Task>): Task {
+            return { ...task, ...patch };
+          }
+          updateTask(t, { status: "done" }); // остальные поля передавать не нужно
+          ```
+
+          `Required<T>` — наоборот, делает все поля обязательными.
+
+          ## Pick и Omit
+
+          `Pick<T, K>` оставляет только перечисленные поля, `Omit<T, K>` — убирает их:
+
+          ```ts
+          type TaskPreview = Pick<Task, "id" | "title">;  // { id; title }
+          type NewTask = Omit<Task, "id">;                // всё, кроме id
+          ```
+
+          `Omit` удобен для данных формы создания: `id` назначит сервер. Утилиты можно комбинировать:
+          `Partial<Omit<Task, "id">>` — любые поля, кроме `id`.
+
+          ## Record
+
+          `Record<K, V>` описывает объект, у которого ключи из `K`, а значения типа `V`:
+
+          ```ts
+          const columnTitles: Record<Status, string> = {
+            todo: "Сделать",
+            doing: "В работе",
+            done: "Готово",
+          };
+          ```
+
+          Если ключи — объединение литералов, компилятор проверит, что **все** ключи на месте.
+          Забыли `done` — ошибка. Так Record защищает от пропущенных вариантов.
+
+          ## Readonly
+
+          `Readonly<T>` запрещает изменять поля объекта:
+
+          ```ts
+          const frozen: Readonly<Task> = { id: 1, title: "Отчёт", status: "todo" };
+          frozen.status = "done"; // ошибка
+          ```
+
+          ## Типичная ошибка
+
+          Описывать «похожие» типы вручную:
+
+          ```ts
+          interface TaskUpdate {
+            title?: string;
+            status?: Status;
+          }
+          ```
+
+          Добавили в `Task` поле `deadline` — а `TaskUpdate` об этом не знает, и типы разъехались.
+          Выводите связанные типы из основного: `Partial<Omit<Task, "id">>` всегда остаётся синхронным.
+          Вторая ошибка — использовать `Record<string, number>` там, где ключи известны заранее:
+          тогда компилятор не заметит опечатку в имени ключа.
+        quiz:
+          - question: "Какой тип описывает объект Task, у которого все поля необязательны?"
+            options: ["Required<Task>", "Partial<Task>", "Readonly<Task>"]
+            answer: 1
+            explanation: "Partial делает каждое поле необязательным."
+          - question: "Что получится из Omit<Task, \"id\" | \"title\">?"
+            options: ["Только поля id и title", "Все поля, кроме id и title", "Пустой тип"]
+            answer: 1
+            explanation: "Omit убирает перечисленные ключи, Pick — оставляет только их."
+          - question: "Зачем писать Record<Status, number> вместо Record<string, number>?"
+            options: ["Это быстрее работает", "Компилятор проверит, что есть все ключи из Status и нет лишних", "Разницы нет"]
+            answer: 1
+            explanation: "Конкретные ключи-литералы проверяются на полноту и опечатки."
+        task:
+          title: Задачи по колонкам
+          language: typescript
+          difficulty: easy
+          minutes: 12
+          tags: [утилитарные типы, Record]
+          statement: |
+            Доска задач показывает количество карточек в каждой колонке. Даны типы:
+
+            ```ts
+            type Status = "todo" | "doing" | "done";
+
+            interface Task {
+              id: number;
+              title: string;
+              status: Status;
+              assignee?: string;
+            }
+            ```
+
+            Напишите функцию `countByStatus(tasks: Pick<Task, "status">[]): Record<Status, number>`,
+            которая считает задачи в каждом статусе. В результате всегда есть все три ключа, даже если
+            задач с каким-то статусом нет.
+
+            ```ts
+            countByStatus([
+              { status: "todo" },
+              { status: "done" },
+              { status: "todo" },
+            ]);
+            // { todo: 2, doing: 0, done: 1 }
+            ```
+          starter: |
+            type Status = "todo" | "doing" | "done";
+
+            interface Task {
+              id: number;
+              title: string;
+              status: Status;
+              assignee?: string;
+            }
+
+            function countByStatus(tasks: Pick<Task, "status">[]): Record<Status, number> {
+              return { todo: 0, doing: 0, done: 0 };
+            }
+          solution: |
+            type Status = "todo" | "doing" | "done";
+
+            interface Task {
+              id: number;
+              title: string;
+              status: Status;
+              assignee?: string;
+            }
+
+            function countByStatus(tasks: Pick<Task, "status">[]): Record<Status, number> {
+              const counts: Record<Status, number> = { todo: 0, doing: 0, done: 0 };
+              for (const task of tasks) {
+                counts[task.status] += 1;
+              }
+              return counts;
+            }
+          hints:
+            - "Заготовка уже возвращает объект нужной формы. Чего в ней не хватает?"
+            - "Сохраните стартовый объект с нулями в переменную типа Record<Status, number> и пройдите по задачам циклом."
+            - "Статус задачи — подходящий ключ: увеличивайте counts[task.status] на единицу."
+          spec:
+            function: countByStatus
+          tests:
+            - args: [[{status: "todo"}, {status: "done"}, {status: "todo"}]]
+              expected: {todo: 2, doing: 0, done: 1}
+            - args: [[{id: 1, title: "Отчёт", status: "doing"}]]
+              expected: {todo: 0, doing: 1, done: 0}
+            - args: [[]]
+              expected: {todo: 0, doing: 0, done: 0}
+            - args: [[{status: "done"}, {status: "done"}, {status: "doing"}, {status: "done"}]]
+              expected: {todo: 0, doing: 1, done: 3}
+              hidden: true
+
+  - title: Проверки типов и классы
+    description: Пользовательские type guards и классы с модификаторами доступа.
+    lessons:
+      - slug: type-guards
+        title: Пользовательские проверки типов
+        minutes: 16
+        xp: 15
+        theory: |
+          ## Данные из внешнего мира
+
+          JSON от сервера, содержимое `localStorage`, сообщение из другого окна — всё это приходит
+          как `unknown`: TypeScript не знает, что внутри. Прежде чем пользоваться такими данными,
+          их нужно проверить.
+
+          ## Функция-предикат
+
+          Проверку удобно вынести в функцию с особым типом результата `value is Type`:
+
+          ```ts
+          interface Coupon {
+            code: string;
+            percent: number;
+          }
+
+          function isCoupon(value: unknown): value is Coupon {
+            if (typeof value !== "object" || value === null) {
+              return false;
+            }
+            if (!("code" in value) || !("percent" in value)) {
+              return false;
+            }
+            return typeof value.code === "string" && typeof value.percent === "number";
+          }
+          ```
+
+          Такая функция называется **type guard**. Если она вернула `true`, компилятор считает, что значение
+          имеет тип `Coupon`:
+
+          ```ts
+          const data: unknown = JSON.parse(text);
+          if (isCoupon(data)) {
+            console.log(data.code.toUpperCase()); // data: Coupon
+          }
+          ```
+
+          ## Разбор проверки по шагам
+
+          1. `typeof value === "object"` отсекает строки, числа, `undefined`. Но `typeof null` тоже
+             `"object"`, поэтому `null` проверяется отдельно.
+          2. Оператор `in` проверяет, что поле существует. После него TypeScript знает, что у `value`
+             есть свойство `code` (пока типа `unknown`).
+          3. `typeof value.code === "string"` уточняет тип самого поля.
+
+          Массив тоже объект, но в нём не будет нужных полей — проверка `in` его отсечёт.
+
+          ## Фильтрация с предикатом
+
+          Type guard можно передать в `filter`, и тип результата сузится:
+
+          ```ts
+          const raw: unknown[] = [{ code: "A", percent: 10 }, "мусор", null];
+          const coupons = raw.filter(isCoupon); // Coupon[]
+          ```
+
+          ## Функции-утверждения
+
+          Вариант для случаев, когда неверные данные — это ошибка: `asserts value is Type`. Такая функция
+          ничего не возвращает, а при неудаче бросает исключение.
+
+          ```ts
+          function assertCoupon(value: unknown): asserts value is Coupon {
+            if (!isCoupon(value)) throw new Error("это не купон");
+          }
+          ```
+
+          ## Типичная ошибка
+
+          Предикат, который проверяет меньше, чем обещает:
+
+          ```ts
+          function isCoupon(value: unknown): value is Coupon {
+            return typeof value === "object"; // null и { foo: 1 } тоже пройдут!
+          }
+          ```
+
+          Компилятор доверяет вашему `value is Coupon` и не проверяет, правдиво ли тело функции.
+          Ошибка в предикате превращается в падение где-то далеко от него. Проверяйте каждое поле,
+          которое обещаете в типе.
+        quiz:
+          - question: "Что означает тип результата value is Coupon?"
+            options: ["Функция возвращает Coupon", "Если функция вернула true, value имеет тип Coupon", "value приводится к Coupon"]
+            answer: 1
+            explanation: "Это предикат типа: true сужает тип аргумента в вызывающем коде."
+          - question: "Почему в проверке объекта нужно отдельно исключить null?"
+            options: ["null — это массив", "typeof null тоже равен \"object\"", "Так требует синтаксис"]
+            answer: 1
+            explanation: "Историческая особенность JavaScript: typeof null === \"object\"."
+          - question: "Проверяет ли компилятор, что тело type guard действительно правдиво?"
+            options: ["Да, всегда", "Нет, он доверяет объявленному предикату", "Только в strict-режиме"]
+            answer: 1
+            explanation: "Ответственность за правильность проверки лежит на авторе функции."
+        task:
+          title: Сумма оплаченных платежей
+          language: typescript
+          difficulty: medium
+          minutes: 15
+          tags: [type guards, unknown]
+          statement: |
+            Сервер присылает массив `unknown[]` — в нём есть платежи, но попадается и мусор.
+
+            Платёж — это объект с числовым полем `amount` и полем `status`, равным `"paid"` или `"pending"`
+            (лишние поля допустимы):
+
+            ```ts
+            interface Payment {
+              amount: number;
+              status: "paid" | "pending";
+            }
+            ```
+
+            Функция `totalPaid` в заготовке уже складывает суммы оплаченных платежей. Допишите
+            type guard `isPayment(value: unknown): value is Payment`, чтобы `totalPaid` работала правильно.
+
+            ```ts
+            totalPaid([
+              { amount: 100, status: "paid" },
+              { amount: 30, status: "pending" },
+              { amount: "50", status: "paid" },
+              null,
+            ]);
+            // 100
+            ```
+          starter: |
+            interface Payment {
+              amount: number;
+              status: "paid" | "pending";
+            }
+
+            function isPayment(value: unknown): value is Payment {
+              return false;
+            }
+
+            function totalPaid(items: unknown[]): number {
+              let total = 0;
+              for (const item of items) {
+                if (isPayment(item) && item.status === "paid") {
+                  total += item.amount;
+                }
+              }
+              return total;
+            }
+          solution: |
+            interface Payment {
+              amount: number;
+              status: "paid" | "pending";
+            }
+
+            function isPayment(value: unknown): value is Payment {
+              if (typeof value !== "object" || value === null) {
+                return false;
+              }
+              if (!("amount" in value) || !("status" in value)) {
+                return false;
+              }
+              return typeof value.amount === "number" && (value.status === "paid" || value.status === "pending");
+            }
+
+            function totalPaid(items: unknown[]): number {
+              let total = 0;
+              for (const item of items) {
+                if (isPayment(item) && item.status === "paid") {
+                  total += item.amount;
+                }
+              }
+              return total;
+            }
+          hints:
+            - "Какие значения нужно отсечь первыми: что вернёт typeof для числа, строки и null?"
+            - "Проверьте, что value — объект и не null, затем через оператор in убедитесь, что поля amount и status существуют."
+            - "В конце проверьте тип amount через typeof и сравните status с двумя допустимыми строками."
+          spec:
+            function: totalPaid
+          tests:
+            - args: [[{amount: 100, status: "paid"}, {amount: 30, status: "pending"}, {amount: 20, status: "paid"}]]
+              expected: 120
+            - args: [[{amount: "50", status: "paid"}, null, 42, "paid", {status: "paid"}, {amount: 10, status: "paid"}]]
+              expected: 10
+            - args: [[]]
+              expected: 0
+            - args: [[{amount: 5, status: "refunded"}, {amount: 7, status: "paid", note: "чай"}]]
+              expected: 7
+              hidden: true
+            - args: [[[1, 2], {amount: 15.5, status: "paid"}, {amount: 4.5, status: "paid"}]]
+              expected: 20
+              hidden: true
+
+      - slug: classes
+        title: Классы и модификаторы доступа
+        minutes: 16
+        xp: 15
+        theory: |
+          ## Классы с типами
+
+          В TypeScript поля класса объявляют с типами, а модификаторы доступа определяют, кто может
+          к ним обращаться.
+
+          ```ts
+          class Thermostat {
+            private target: number;
+            readonly room: string;
+
+            constructor(room: string, target: number = 21) {
+              this.room = room;
+              this.target = target;
+            }
+
+            raise(step: number = 1): number {
+              this.target += step;
+              return this.target;
+            }
+
+            getTarget(): number {
+              return this.target;
+            }
+          }
+
+          const t = new Thermostat("Спальня");
+          t.raise();          // 22
+          t.target = 40;      // ошибка: 'target' is private
+          t.room = "Кухня";   // ошибка: свойство только для чтения
+          ```
+
+          ## Модификаторы
+
+          | Модификатор | Где доступно |
+          | --- | --- |
+          | `public` (по умолчанию) | везде |
+          | `protected` | в классе и его наследниках |
+          | `private` | только внутри класса |
+          | `readonly` | читать можно, присваивать — только в конструкторе |
+
+          `private` — проверка времени компиляции: после сборки поле остаётся обычным свойством.
+          Если нужна настоящая приватность во время выполнения, используйте поля с `#` из JavaScript.
+
+          ## Параметры-свойства
+
+          Короткая запись: модификатор у параметра конструктора сам создаёт поле и присваивает его.
+
+          ```ts
+          class Point {
+            constructor(public readonly x: number, public readonly y: number) {}
+          }
+          const p = new Point(3, 4); // p.x === 3
+          ```
+
+          ## implements
+
+          Класс может пообещать, что соответствует интерфейсу. Компилятор проверит, что все методы на месте:
+
+          ```ts
+          interface Shape {
+            area(): number;
+          }
+
+          class Square implements Shape {
+            constructor(private side: number) {}
+            area(): number {
+              return this.side * this.side;
+            }
+          }
+          ```
+
+          ## Инкапсуляция
+
+          Главная идея модификаторов — спрятать состояние и менять его только через методы.
+          Тогда класс может гарантировать правила: баланс не уходит в минус, температура остаётся в пределах.
+
+          ## Типичная ошибка
+
+          Отдавать наружу внутренний массив:
+
+          ```ts
+          class Log {
+            private lines: string[] = [];
+            getLines(): string[] {
+              return this.lines; // снаружи можно сделать getLines().push(...)
+            }
+          }
+          ```
+
+          `private` защищает имя поля, но не сам массив: получив ссылку, внешний код изменит его в обход
+          правил. Возвращайте копию — `[...this.lines]` — или тип `readonly string[]`.
+        quiz:
+          - question: "Откуда доступно поле с модификатором protected?"
+            options: ["Отовсюду", "Из класса и его наследников", "Только из конструктора"]
+            answer: 1
+            explanation: "protected открывает доступ наследникам, но не внешнему коду."
+          - question: "Что делает запись constructor(private name: string) {}?"
+            options: ["Только объявляет параметр", "Создаёт приватное поле name и присваивает ему аргумент", "Делает конструктор приватным"]
+            answer: 1
+            explanation: "Это параметр-свойство: поле объявляется и заполняется автоматически."
+          - question: "Остаётся ли поле private недоступным после компиляции в JavaScript?"
+            options: ["Да, браузер запретит доступ", "Нет, это проверка только на этапе компиляции", "Только в strict-режиме"]
+            answer: 1
+            explanation: "Для приватности во время выполнения используют поля с #."
+        task:
+          title: Копилка
+          language: typescript
+          difficulty: medium
+          minutes: 18
+          tags: [классы, модификаторы доступа]
+          statement: |
+            Напишите класс `SavingsJar` — копилку, баланс которой нельзя изменить в обход правил.
+
+            * `constructor(owner: string, initial: number = 0)` — владелец (только для чтения) и стартовый баланс.
+            * `deposit(amount: number): number` — пополняет копилку и возвращает новый баланс.
+              Суммы меньше или равные нулю игнорируются (баланс не меняется, в историю ничего не пишется).
+            * `withdraw(amount: number): boolean` — снимает деньги. Если сумма не больше нуля или больше
+              баланса, возвращает `false` и ничего не меняет, иначе — `true`.
+            * `getBalance(): number` — текущий баланс.
+            * `getHistory(): string[]` — копия истории успешных операций: `"+100"` для пополнения,
+              `"-30"` для снятия.
+
+            Баланс и история должны быть приватными полями.
+
+            ```ts
+            const jar = new SavingsJar("Маша");
+            jar.deposit(100);   // 100
+            jar.withdraw(30);   // true
+            jar.getHistory();   // ["+100", "-30"]
+            ```
+          starter: |
+            class SavingsJar {
+              constructor(public readonly owner: string, initial: number = 0) {}
+
+              deposit(amount: number): number {
+                return 0;
+              }
+
+              withdraw(amount: number): boolean {
+                return false;
+              }
+
+              getBalance(): number {
+                return 0;
+              }
+
+              getHistory(): string[] {
+                return [];
+              }
+            }
+          solution: |
+            class SavingsJar {
+              private balance: number;
+              private history: string[] = [];
+
+              constructor(public readonly owner: string, initial: number = 0) {
+                this.balance = initial;
+              }
+
+              deposit(amount: number): number {
+                if (amount > 0) {
+                  this.balance += amount;
+                  this.history.push(`+${amount}`);
+                }
+                return this.balance;
+              }
+
+              withdraw(amount: number): boolean {
+                if (amount <= 0 || amount > this.balance) {
+                  return false;
+                }
+                this.balance -= amount;
+                this.history.push(`-${amount}`);
+                return true;
+              }
+
+              getBalance(): number {
+                return this.balance;
+              }
+
+              getHistory(): string[] {
+                return [...this.history];
+              }
+            }
+          hints:
+            - "Где копилка будет хранить баланс и историю между вызовами методов? Кто должен иметь к ним доступ?"
+            - "Объявите поля private balance: number и private history: string[] и заполните баланс в конструкторе из initial."
+            - "В deposit и withdraw сначала проверяйте условия, а при успешной операции меняйте баланс и добавляйте строку в историю; getHistory возвращает копию [...this.history]."
+          spec:
+            mode: class
+            class: SavingsJar
+          tests:
+            - ops: [[SavingsJar, ["Маша"]], [deposit, [100]], [withdraw, [30]], [getBalance, []], [getHistory, []]]
+              expected: [null, 100, true, 70, ["+100", "-30"]]
+            - ops: [[SavingsJar, ["Петя", 50]], [withdraw, [80]], [getBalance, []]]
+              expected: [null, false, 50]
+            - ops: [[SavingsJar, ["Оля", 10]], [deposit, [5]], [getBalance, []]]
+              expected: [null, 15, 15]
+            - ops: [[SavingsJar, ["Гоша"]], [deposit, [-20]], [deposit, [0]], [withdraw, [0]], [getHistory, []]]
+              expected: [null, 0, 0, false, []]
+              hidden: true
+            - ops: [[SavingsJar, ["Лиза", 10]], [withdraw, [10]], [withdraw, [1]], [deposit, [5]], [getBalance, []], [getHistory, []]]
+              expected: [null, true, false, 5, 5, ["-10", "+5"]]
+              hidden: true
