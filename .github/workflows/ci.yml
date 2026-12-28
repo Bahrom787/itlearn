@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: itlearn
+          POSTGRES_PASSWORD: itlearn
+          POSTGRES_DB: itlearn_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U itlearn -d itlearn_test" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Judge dependencies (the local judge runs JS/TS tests)
+        working-directory: sandbox/judge
+        run: npm ci --no-audit --no-fund
+      - working-directory: backend
+        run: pip install -r requirements-dev.txt -r ../sandbox/judge/requirements.txt pip-audit ruff
+      - working-directory: backend
+        run: ruff check .
+      - working-directory: backend
+        run: pytest -q
+      - working-directory: backend
+        run: pip-audit -r requirements.txt
+      - name: Judge tests
+        working-directory: sandbox/judge
+        run: python -m pytest -q tests
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r sandbox/requirements.txt httpx pytest pip-audit
+      - run: pip-audit -r sandbox/requirements.txt
+      - name: Build the image learner code runs in
+        run: docker build -t itlearn-sandbox:latest -f sandbox/image/Dockerfile sandbox
+      - name: Guard policy and end-to-end tests on a real Docker daemon
+        working-directory: sandbox
+        env:
+          SANDBOX_E2E_IMAGE: itlearn-sandbox:latest
+        run: pytest -q tests
+      - name: Compose stack - a real judge job through runner and guard
+        run: |
+          cp .env.example .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/;s/^SANDBOX_TOKEN=.*/SANDBOX_TOKEN=$(openssl rand -hex 32)/;s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+          docker compose up -d --build sandbox-guard sandbox
+          for i in $(seq 1 30); do docker compose exec -T sandbox python -c "import urllib.request;urllib.request.urlopen('http://localhost:8100/health')" && break; sleep 2; done
+          docker compose exec -T sandbox sh -c 'test ! -e /var/run/docker.sock && id -u' | grep -x 65534
+          docker compose exec -T sandbox python -c "
+          import json, os, urllib.request
+          code = 'import socket\ntry:\n    socket.create_connection((\"1.1.1.1\", 80), timeout=2); print(\"NET-OPEN\")\nexcept OSError:\n    print(\"no-network\")\nprint(\"hello from judge\")\n'
+          spec = {'language': 'python', 'kind': 'run', 'stdin': '', 'setup': '', 'timeout': 10, 'nonce': 'ci'}
+          job = {'files': [{'path': 'solution.py', 'content': code}, {'path': 'spec.json', 'content': json.dumps(spec)}], 'timeout': 30}
+          req = urllib.request.Request('http://localhost:8100/run', data=json.dumps(job).encode(),
+                                       headers={'Authorization': 'Bearer ' + os.environ['SANDBOX_TOKEN'], 'Content-Type': 'application/json'})
+          data = json.loads(urllib.request.urlopen(req).read())
+          print(data)
+          assert 'error' not in data, data
+          assert '@@ITLEARN@@ci ' in data['stdout'], data
+          assert 'hello from judge' in data['stdout'] and 'no-network' in data['stdout'] and 'NET-OPEN' not in data['stdout']
+          "
+      - if: always()
+        run: docker compose logs sandbox-guard sandbox || true
