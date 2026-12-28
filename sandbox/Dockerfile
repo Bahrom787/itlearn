@@ -8,5 +8,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY runner.py .
 
+# No Docker socket here: DOCKER_HOST points at sandbox-guard, which checks every call.
+USER 65534:65534
 EXPOSE 8100
 CMD ["uvicorn", "runner:app", "--host", "0.0.0.0", "--port", "8100"]

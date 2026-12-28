@@ -33,9 +33,37 @@ services:
     restart: "no"
     network_mode: none
 
-  # Runner: starts one locked-down container per check (no network, read-only root,
-  # all capabilities dropped, memory/CPU/process limits). It talks to the Docker daemon
-  # through the socket, so it sits on the internal network only.
+  # sandbox-guard: the ONLY container with the Docker socket. Whoever controls the socket
+  # controls the host, so the runner no longer has it. The guard forwards just the calls the
+  # runner needs, refuses any container that is not locked down and any command other than
+  # the judge (see sandbox/guard/guard.py). Only the runner can reach it (sandbox-ctl network).
+  # Rootless Docker: set DOCKER_SOCKET to its socket, e.g. /run/user/1000/docker.sock.
+  sandbox-guard:
+    build: ./sandbox/guard
+    image: itlearn-sandbox-guard:latest
+    restart: unless-stopped
+    environment:
+      GUARD_IMAGE: itlearn-sandbox:latest
+      GUARD_LABEL: itlearn-sandbox
+      GUARD_FIXED_CMD: '["python3", "/opt/judge/judge.py"]'
+      GUARD_MAX_MEMORY: ${SANDBOX_MEMORY:-512m}
+      GUARD_MAX_CPUS: ${SANDBOX_CPUS:-1}
+      GUARD_MAX_PIDS: ${SANDBOX_PIDS:-128}
+      GUARD_MAX_FILE_SIZE: 16m
+      GUARD_MAX_TMPFS: 128m
+      GUARD_MAX_CONTAINERS: ${SANDBOX_MAX_CONCURRENT:-4}
+      GUARD_REQUIRED_RUNTIME: ${SANDBOX_RUNTIME:-}
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    mem_limit: 128m
+    pids_limit: 64
+    networks: [sandbox-ctl]
+
+  # Runner: starts one locked-down container per check, through sandbox-guard.
+  # No Docker socket, no root, read-only filesystem, internal network only.
   sandbox:
     build: ./sandbox
     # explicit name: the default (itlearn-sandbox) would clash with the code image above
@@ -44,7 +72,10 @@ services:
     depends_on:
       sandbox-image:
         condition: service_completed_successfully
+      sandbox-guard:
+        condition: service_started
     environment:
+      DOCKER_HOST: tcp://sandbox-guard:2375
       SANDBOX_TOKEN: ${SANDBOX_TOKEN:?set SANDBOX_TOKEN in .env}
       SANDBOX_IMAGE: itlearn-sandbox:latest
       SANDBOX_MEMORY: ${SANDBOX_MEMORY:-512m}
@@ -52,9 +83,13 @@ services:
       SANDBOX_PIDS: ${SANDBOX_PIDS:-128}
       SANDBOX_MAX_CONCURRENT: ${SANDBOX_MAX_CONCURRENT:-4}
       SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    networks: [internal]
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=16m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    mem_limit: 256m
+    pids_limit: 128
+    networks: [internal, sandbox-ctl]
 
   backend:
     build: ./backend
@@ -85,8 +120,9 @@ services:
     restart: unless-stopped
     environment:
       BACKEND_URL: http://backend:8000
+    # Only this computer by default. To open the app to your local network, set APP_BIND=0.0.0.0.
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy
@@ -96,6 +132,9 @@ networks:
   default:
   # Postgres and the sandbox runner are not reachable from the frontend container or the outside.
   internal:
+    internal: true
+  # Runner <-> sandbox-guard only. Nothing else can reach the guard.
+  sandbox-ctl:
     internal: true
 
 volumes:
