@@ -5,10 +5,10 @@ The runner has no Docker socket: it reaches Docker through sandbox-guard (guard/
 which forwards only the calls below and only with these locked-down settings.
 It runs exactly one fixed command, ``python3 /opt/judge/judge.py`` — callers can pass files,
 never commands. Each job:
-  * gets a new container from SANDBOX_IMAGE and a new anonymous volume for /workspace;
+  * gets a new container from SANDBOX_IMAGE and a new in-memory volume of fixed size for /workspace;
   * runs as uid 65534 with all capabilities dropped and no-new-privileges;
   * has no network, a read-only root filesystem (only /workspace and a small /tmp are writable),
-    memory/CPU/PID/file-size/open-file limits;
+    memory/CPU/PID/file-size/open-file limits, and its output is not logged on the host disk;
   * is killed on timeout or when its output exceeds the limit;
   * is removed together with its volume afterwards.
 """
@@ -38,8 +38,32 @@ MAX_OUTPUT = int(os.environ.get("SANDBOX_MAX_OUTPUT", str(2 * 1024 * 1024)))
 MAX_FILE_SIZE = int(os.environ.get("SANDBOX_MAX_FILE_SIZE", str(16 * 1024 * 1024)))
 MAX_CONCURRENT = int(os.environ.get("SANDBOX_MAX_CONCURRENT", "4"))
 RUNTIME = os.environ.get("SANDBOX_RUNTIME", "")  # e.g. "runsc" for gVisor
-COMMAND = ["python3", "/opt/judge/judge.py"]
+WORKSPACE_SIZE = os.environ.get("SANDBOX_WORKSPACE_SIZE", "64m")
+# "untrusted": code written by strangers. Then the shared host kernel is not enough of a wall.
+PROFILE = os.environ.get("SANDBOX_PROFILE", "trusted")
+STRONG_RUNTIMES = ("runsc",)
+if PROFILE not in ("trusted", "untrusted"):
+    raise SystemExit("SANDBOX_PROFILE must be trusted or untrusted")
+if PROFILE == "untrusted" and RUNTIME not in STRONG_RUNTIMES:
+    raise SystemExit("SANDBOX_PROFILE=untrusted needs SANDBOX_RUNTIME=runsc (gVisor), see docs/UNTRUSTED_CODE_DEPLOYMENT.md")
+# The workspace lives in memory only while the container runs, so the container starts first,
+# waits for this marker (the last file of the archive) and only then becomes the judge.
+MARKER = ".sandbox-ready"
+GATE = f'while [ ! -e "/workspace/{MARKER}" ]; do sleep 0.05; done; rm -f "/workspace/{MARKER}"; '
+# The guard compares this list with GUARD_FIXED_CMD in docker-compose.yml, character by character.
+COMMAND = ["sh", "-c", GATE + "exec python3 /opt/judge/judge.py"]
 UID = 65534
+
+
+def volume_options() -> dict[str, str]:
+    """Must match Policy.volume_options() in guard/guard.py: the guard refuses anything else."""
+    size = docker.utils.parse_bytes(WORKSPACE_SIZE)
+    return {
+        "type": "tmpfs",
+        "device": "tmpfs",
+        "o": f"size={size},nr_inodes=50000,uid=65534,gid=65534,mode=0755,nosuid,nodev",
+    }
+
 
 app = FastAPI(title="ITLearn sandbox runner")
 _slots = asyncio.Semaphore(MAX_CONCURRENT)
@@ -78,15 +102,16 @@ def build_archive(files: list[JobFile]) -> bytes:
             info.uid = info.gid = UID
             info.mtime = now
             tar.addfile(info, io.BytesIO(data))
+        tar.addfile(tarfile.TarInfo(MARKER))  # last: the other files are in place when it appears
     return buf.getvalue()
 
 
 def run_blocking(job: Job) -> dict:
     c = client()
-    volume = c.volumes.create(labels={"itlearn-sandbox": "1"})
-    container = None
+    volume = container = None
     started = time.monotonic()
     try:
+        volume = c.volumes.create(driver="local", driver_opts=volume_options(), labels={"itlearn-sandbox": "1"})
         kwargs = dict(
             image=IMAGE,
             command=COMMAND,
@@ -108,14 +133,16 @@ def run_blocking(job: Job) -> dict:
             volumes={volume.name: {"bind": "/workspace", "mode": "rw"}},
             environment={"HOME": "/tmp"},
             labels={"itlearn-sandbox": "1"},
+            log_config=docker.types.LogConfig(type="none"),
             detach=True,
         )
         if RUNTIME:
             kwargs["runtime"] = RUNTIME
         container = c.containers.create(**kwargs)
-        container.put_archive("/workspace", build_archive(job.files))
-        stream = c.api.attach(container.id, stream=True, logs=True, demux=True)
+        stream = c.api.attach(container.id, stream=True, logs=False, demux=True)
         container.start()
+        if not container.put_archive("/workspace", build_archive(job.files)):
+            raise RuntimeError("could not copy the job into the sandbox")
 
         timed_out = threading.Event()
         done = threading.Event()
@@ -166,10 +193,11 @@ def run_blocking(job: Job) -> dict:
                 container.remove(force=True)
             except (APIError, NotFound):
                 pass
-        try:
-            volume.remove(force=True)
-        except (APIError, NotFound):
-            pass
+        if volume is not None:
+            try:
+                volume.remove(force=True)
+            except (APIError, NotFound):
+                pass
 
 
 def check_token(authorization: str | None) -> None:
@@ -195,7 +223,7 @@ async def health():
 async def limits(authorization: str | None = Header(default=None)):
     check_token(authorization)
     return {"memory": MEMORY, "cpus": CPUS, "pids": PIDS, "network": "none", "runtime": RUNTIME or "runc",
-            "max_concurrent": MAX_CONCURRENT}
+            "max_concurrent": MAX_CONCURRENT, "profile": PROFILE, "workspace": WORKSPACE_SIZE}
 
 
 @app.post("/run")

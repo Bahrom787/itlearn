@@ -33,3 +33,38 @@ async def test_problem_from_content_files_cannot_be_deleted_after_edit(admin, co
 async def test_problems_category_other(client, content):
     r = (await client.get("/api/problems", params={"category": "other"})).json()
     assert all(not x.get("category") for x in r["items"])
+
+
+async def test_open_app_runs_code_only_with_strong_isolation(monkeypatch):
+    """Reachable from outside + ordinary Docker = no code execution."""
+    import httpx
+    import pytest
+
+    from app.config import get_settings
+    from app.services import judge
+
+    runner = {"profile": "trusted"}
+    ran = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/limits":
+            return httpx.Response(200, json=runner)
+        ran.append(1)
+        return httpx.Response(200, json={"stdout": "", "stderr": "", "exit_code": 0})
+
+    monkeypatch.setattr(get_settings(), "judge_local", False)
+    monkeypatch.setattr(judge, "_transport", httpx.MockTransport(handler))
+    job = judge.build_run_job("python")
+    await judge.execute(job, "print(1)")  # only this computer: ordinary Docker is enough
+    assert len(ran) == 1
+    monkeypatch.setattr(get_settings(), "app_bind", "0.0.0.0")
+    with pytest.raises(judge.JudgeUnavailable, match="gVisor"):
+        await judge.execute(job, "print(1)")
+    assert len(ran) == 1
+    runner["profile"] = "untrusted"
+    await judge.execute(job, "print(1)")
+    assert len(ran) == 2
+    runner["profile"] = "trusted"
+    monkeypatch.setattr(get_settings(), "sandbox_trust_users", True)
+    await judge.execute(job, "print(1)")
+    assert len(ran) == 3

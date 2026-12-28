@@ -19,6 +19,7 @@ import httpx
 from ..config import get_settings
 from ..db import SessionLocal
 from ..models import AIUsage
+from .secrets_filter import redact_messages
 
 log = logging.getLogger(__name__)
 
@@ -124,7 +125,7 @@ async def complete(
     s = get_settings()
     model = model or s.openrouter_model
     started = time.monotonic()
-    payload: dict[str, Any] = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
+    payload: dict[str, Any] = {"model": model, "messages": redact_messages(messages), "temperature": temperature, "max_tokens": max_tokens}
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
     try:
@@ -201,7 +202,7 @@ async def stream(
     model = model or s.openrouter_model
     started = time.monotonic()
     headers = _headers()
-    payload = {"model": model, "messages": messages, "stream": True, "temperature": temperature}
+    payload = {"model": model, "messages": redact_messages(messages), "stream": True, "temperature": temperature}
     usage: dict | None = None
     try:
         async with _client(s.ai_request_timeout) as client:

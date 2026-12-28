@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     sandbox_url: str = "http://localhost:8100"
     sandbox_token: str = "change-me-sandbox-token"
     sandbox_timeout: int = 60
+    # Address the web port is published on (docker-compose passes APP_BIND here).
+    app_bind: str = "127.0.0.1"
+    # The app is open to other people, but every one of them is trusted (family, own class).
+    sandbox_trust_users: bool = False
     # Development only: run the judge as a local process WITHOUT isolation (never in production).
     judge_local: bool = False
     judge_path: str = ""  # defaults to ../sandbox/judge/judge.py
@@ -75,6 +79,14 @@ class Settings(BaseSettings):
             if self.judge_local:
                 raise ValueError("JUDGE_LOCAL runs learner code without isolation and is not allowed in production")
         return self
+
+    @property
+    def needs_strong_isolation(self) -> bool:
+        """True when strangers may reach the app: it listens beyond this computer or is served
+        over HTTPS. Then learner code runs only in the untrusted sandbox profile."""
+        if self.sandbox_trust_users:
+            return False
+        return self.app_bind not in ("localhost", "127.0.0.1", "::1") or self.cookie_secure
 
     @property
     def ai_enabled(self) -> bool:
