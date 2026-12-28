@@ -1,6 +1,8 @@
 """ITLearn sandbox runner: runs one judge job per fresh, resource-limited Docker container.
 
 Only the backend talks to this service (shared bearer token, internal Docker network).
+The runner has no Docker socket: it reaches Docker through sandbox-guard (guard/guard.py),
+which forwards only the calls below and only with these locked-down settings.
 It runs exactly one fixed command, ``python3 /opt/judge/judge.py`` — callers can pass files,
 never commands. Each job:
   * gets a new container from SANDBOX_IMAGE and a new anonymous volume for /workspace;
@@ -24,7 +26,10 @@ from docker.errors import APIError, ImageNotFound, NotFound
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-TOKEN = os.environ.get("SANDBOX_TOKEN", "change-me-sandbox-token")
+TOKEN = os.environ.get("SANDBOX_TOKEN", "")
+if len(TOKEN) < 16 or TOKEN.startswith("change-me"):
+    # No default: a guessable token would let anyone on the network run jobs here.
+    raise SystemExit("SANDBOX_TOKEN must be a random value of at least 16 characters (openssl rand -hex 32)")
 IMAGE = os.environ.get("SANDBOX_IMAGE", "itlearn-sandbox:latest")
 MEMORY = os.environ.get("SANDBOX_MEMORY", "512m")
 CPUS = float(os.environ.get("SANDBOX_CPUS", "1"))
