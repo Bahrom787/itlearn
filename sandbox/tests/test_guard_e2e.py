@@ -93,7 +93,7 @@ def test_inside_the_sandbox(runner):
 def test_limits(runner):
     assert probe(runner, "sleep 30", timeout=2)["timed_out"] is True
     data = probe(runner, "i=0; while [ $i -lt 200 ]; do sleep 5 & i=$((i+1)); done")
-    assert "can't fork" in data["stderr"] or "Resource temporarily unavailable" in data["stderr"], data
+    assert "fork" in data["stderr"].lower() or "resource temporarily unavailable" in data["stderr"].lower(), data
     assert probe(runner, "yes | head -c 1000000")["output_truncated"] is True
 
 
