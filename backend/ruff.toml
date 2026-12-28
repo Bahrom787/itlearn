@@ -4,3 +4,7 @@ target-version = "py312"
 [lint]
 select = ["E", "F", "I", "B"]
 ignore = ["B008"]  # FastAPI dependencies are declared as default arguments
+
+[lint.isort]
+# backend/alembic/ is the migrations folder; the import `alembic` is the third-party package.
+known-third-party = ["alembic"]
