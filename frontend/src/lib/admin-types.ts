@@ -8,7 +8,15 @@ import type { Difficulty, Language, SkillLevel, User } from "@/lib/types";
 /** "file": loaded from backend/app/content (cannot be deleted); "admin": created or edited in the admin panel. */
 export type ContentSource = "file" | "admin" | (string & {});
 
-export type AIStatus = { configured: boolean; model: string | null; error: string | null };
+export type AIStatus = {
+  configured: boolean;
+  model: string | null;
+  /** Name of the service or program that answers. */
+  provider?: string;
+  /** The model runs on the owner's computer, not on the internet. */
+  local?: boolean;
+  error: string | null;
+};
 
 // ------------------------------------------------------------------ overview
 

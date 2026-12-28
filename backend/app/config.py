@@ -46,6 +46,13 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = "openai/gpt-4.1-mini"
     openrouter_site_url: str = "http://localhost:3000"
+    # Where AI answers come from: openrouter, lmstudio, magnitude, ollama or another kind known to ai_core.
+    ai_provider: str = "openrouter"
+    ai_base_url: str = ""  # empty: the usual address of that program
+    ai_model: str = ""  # empty: the model that is loaded in the local program
+    ai_api_key: str = ""  # not for OpenRouter, which has its own
+    ai_local_host: str = "127.0.0.1"  # docker-compose sets host.docker.internal
+    ai_daily_tokens_per_user: int = 0  # paid services only; 0: no limit
     ai_request_timeout: float = 120.0
     ai_rate_limit_per_minute: int = 20
 
@@ -87,10 +94,6 @@ class Settings(BaseSettings):
         if self.sandbox_trust_users:
             return False
         return self.app_bind not in ("localhost", "127.0.0.1", "::1") or self.cookie_secure
-
-    @property
-    def ai_enabled(self) -> bool:
-        return bool(self.openrouter_api_key)
 
 
 @lru_cache

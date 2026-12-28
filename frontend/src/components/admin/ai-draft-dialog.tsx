@@ -97,7 +97,7 @@ export function AIDraftDialog({
             <BotOff />
             <AlertTitle>ИИ недоступен</AlertTitle>
             <AlertDescription>
-              {ai.reason}. Черновики появятся, когда администратор сервера настроит ключ OpenRouter. Урок можно написать вручную.
+              {ai.reason}. Черновики появятся, когда администратор сервера настроит ИИ. Урок можно написать вручную.
             </AlertDescription>
           </Alert>
         ) : (
