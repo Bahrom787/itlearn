@@ -58,7 +58,7 @@ export default function AdminAIPage() {
               <Bot />
               <AlertTitle>ИИ подключён</AlertTitle>
               <AlertDescription>
-                Модель <span className="font-mono">{r.status.model ?? "—"}</span> через OpenRouter. За 30 дней: {formatNumber(totals.calls)} запросов,{" "}
+                Модель <span className="font-mono">{r.status.model ?? "—"}</span>, {r.status.provider ?? "OpenRouter"}. За 30 дней: {formatNumber(totals.calls)} запросов,{" "}
                 {formatNumber(totals.tokens)} токенов, ошибок: {formatNumber(totals.errors)}.
               </AlertDescription>
             </Alert>
@@ -67,8 +67,8 @@ export default function AdminAIPage() {
               <BotOff />
               <AlertTitle>ИИ не настроен</AlertTitle>
               <AlertDescription>
-                {r.status.error ?? "Ключ OpenRouter не задан."} Чат с преподавателем, подсказки, разбор кода и черновики уроков недоступны, пока на сервере не задан
-                OPENROUTER_API_KEY.
+                {r.status.error ?? "ИИ не настроен на сервере"}. Чат с преподавателем, подсказки, разбор кода и черновики уроков недоступны, пока на сервере не задан
+                OPENROUTER_API_KEY или AI_PROVIDER с локальной моделью.
               </AlertDescription>
             </Alert>
           )}

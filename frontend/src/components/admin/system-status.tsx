@@ -100,7 +100,7 @@ export function SystemStatusPanel({ system }: { system: SystemStatus }) {
           )}
         </div>
         <KV k="Модель" v={system.ai.model} />
-        <KV k="Провайдер" v="OpenRouter" />
+        <KV k="Провайдер" v={`${system.ai.provider ?? "OpenRouter"}, ${system.ai.local ? "без интернета" : "в интернете"}`} />
         {system.ai.error && <p className="mt-2 text-xs text-muted-foreground">{system.ai.error}</p>}
       </div>
     </div>
