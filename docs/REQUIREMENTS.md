@@ -62,4 +62,4 @@
 ## Зависимости
 
 - Backend: FastAPI 0.169.1 (Starlette 1.11.2), PyJWT 2.15.1, pytest 9.2.0. Runner: FastAPI 0.169.1. `pip-audit` без находок на 28.12.2026.
-- Frontend: `npm audit` сообщает о DOMPurify 3.4.17 внутри Monaco 0.58.0. Уязвимость срабатывает только с опцией `SAFE_FOR_TEMPLATES`; Monaco её не включает. Исправленной версии Monaco пока нет; DOMPurify встроен в бандл Monaco, поэтому `overrides` ничего бы не изменил.
+- Frontend: `npm audit` сообщает о DOMPurify 3.4.17 внутри Monaco 0.58.0. К нашему коду уязвимость неприменима, исправленной версии Monaco на 28.12.2026 нет. Разбор и условия обновления: [MONACO_DOMPURIFY.md](MONACO_DOMPURIFY.md).

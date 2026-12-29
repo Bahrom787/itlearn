@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "copy-monaco": "node scripts/copy-monaco.mjs",
+    "check-monaco": "node scripts/check-monaco-dompurify.mjs",
     "postinstall": "node scripts/copy-monaco.mjs"
   },
   "dependencies": {
