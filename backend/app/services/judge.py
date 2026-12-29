@@ -106,7 +106,28 @@ def parse_output(stdout: str, stderr: str, info: dict, nonce: str) -> dict:
     return {"status": "error", "message": "Проверка завершилась без результата." + (f"\n{tail}" if tail else ""), "tests": []}
 
 
+async def _require_isolation() -> None:
+    """Ask the runner, not the settings: only it knows how containers are really started."""
+    s = get_settings()
+    if not s.needs_strong_isolation:
+        return
+    profile = None
+    try:
+        async with httpx.AsyncClient(timeout=5, transport=_transport) as client:
+            r = await client.get(f"{s.sandbox_url}/limits", headers={"Authorization": f"Bearer {s.sandbox_token}"})
+            if r.status_code == 200:
+                profile = r.json().get("profile")
+    except (httpx.HTTPError, ValueError):
+        pass
+    if profile != "untrusted":
+        raise JudgeUnavailable(
+            "Приложение доступно не только с этого компьютера, а песочница работает без усиленной изоляции, "
+            "поэтому запуск кода выключен. Включите профиль gVisor: docs/UNTRUSTED_CODE_DEPLOYMENT.md"
+        )
+
+
 async def _run_remote(files: list[dict]) -> tuple[str, str, dict]:
+    await _require_isolation()
     s = get_settings()
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(s.sandbox_timeout + 30, connect=5), transport=_transport) as client:

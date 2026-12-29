@@ -100,3 +100,13 @@ async def test_ai_not_configured(client, content, monkeypatch):
     monkeypatch.setattr(get_settings(), "openrouter_api_key", "")
     r = await client.post("/api/ai/explain", json={"topic": "циклы"})
     assert r.status_code == 503 and "OPENROUTER_API_KEY" in r.json()["detail"]
+
+
+async def test_keys_in_learner_code_do_not_reach_the_model(client, content, fake_ai):
+    key, token = "sk-or-v1-" + "a1b2c3d4" * 6, "1234567890:" + "Ab3" * 11 + "Zz"
+    code = f'KEY = "{key}"\nBOT = "{token}"\npassword = "qwerty12345"\ndef double(n):\n    return n * 2\n'
+    r = await client.post("/api/tasks/double-it/review", json={"code": code})
+    assert r.status_code == 200, r.text
+    sent = "\n".join(m["content"] for m in fake_ai.requests[0]["body"]["messages"])
+    assert key not in sent and token not in sent and "скрыто" in sent
+    assert "return n * 2" in sent and "qwerty12345" in sent  # a made-up exercise value stays readable
